@@ -404,10 +404,11 @@ EllesmereUIBagsAlts.RunSelfTest()            -- ok, report
 EllesmereUIBagsAlts.VERSION
 ```
 
-A character key (`charKey`) is the character's GUID, like in EllesmereUI's gold
-ledger. A character not logged in since 0.10.0 keeps its old `Name-Realm` key
-until it logs in. `GetCharacterInfo` gives the name; on WoW Forever it is the
-full name with the surname.
+A character key (`charKey`) is the character's GUID. Records saved by versions
+before 0.10.0 keep their old `Name-Realm` key and are not moved; delete them in
+the browser (right-click a character) or with `/alts delete`.
+`GetCharacterInfo` gives the name; on WoW Forever it is the full name with the
+surname.
 
 Calling the API counts as using the addon and activates it.
 

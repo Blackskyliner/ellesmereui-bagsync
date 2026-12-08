@@ -67,23 +67,6 @@ describe("Character keys (Forever)", function()
         assert.are.same({}, env3.__errors)
     end)
 
-    it("drops a record an older version filed under the first name", function()
-        local sv = { schema = 1, chars = {
-            ["Brånn-PvP"] = { name = "Brånn", realm = "PvP", money = 5,
-                             bank = { [6] = { size = 1, items = "1:2589,20" } } },
-        } }
-        local state = forever()
-        state.player.name, state.player.surname = "Brånn", "Ashford"
-        local env, ns = wow.boot(state, sv)
-        env.EllesmereUIBagsAlts.GetCharacters()   -- activates
-        assert.is_nil(ns.db.chars["Brånn-PvP"])
-        local c = ns.GetPlayerChar()
-        assert.are.equal("Brånn Ashford", c.name)
-        assert.is_nil(c.bank[6])   -- the bank of the old record may be another character's
-        assert.are.equal(0, (env.EllesmereUIBagsAlts.GetItemCount(2589)))
-        assert.are.same({}, env.__errors)
-    end)
-
     it("sends mail to a character by its full name", function()
         local state = forever()
         state.player.name, state.player.surname, state.player.guid = "Bob", "Miller", "Player-1-0000000B"

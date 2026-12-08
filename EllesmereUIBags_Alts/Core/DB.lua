@@ -8,7 +8,7 @@
 --  Layout
 --    schema   = <number>
 --    settings = { collect = {...}, tooltip = {...}, ui = {...}, value = {...}, firstRunAsked, seenNew }
---    chars    = { [guid] = CharRecord }   (versions before 0.10.0: "FirstName-Realm", see ns.AdoptLegacyChar)
+--    chars    = { [guid] = CharRecord }   (databases from before 0.10.0 also hold "FirstName-Realm" keys)
 --    warband  = { money, moneyAt, bank = Container, bankAt }
 --    guilds   = { ["Guild-Realm"] = { name, realm, faction, money, scannedAt, tabs = { [tab] = Container } } }
 --    currencyMeta = { [currencyID] = { t = transferable, w = warbandWide } }
@@ -322,23 +322,6 @@ function ns.GetChar(key, create)
         db.chars[key] = c
     end
     return c
-end
-
--- Versions before 0.10.0 keyed a character "FirstName-Realm". When that
--- character is the current one, its record leaves that key: it moves to the
--- GUID key (unless a record is there already) where first names are unique,
--- and is dropped where they are not (WoW Forever), because characters sharing
--- a first name shared the record and its bank, mail and auction data may
--- belong to another of them. -> true when a record left the old key.
-function ns.AdoptLegacyChar()
-    local chars = ns.db and ns.db.chars
-    local key, legacy = ns.GetPlayerKey(), ns.GetLegacyPlayerKey()
-    if not chars or not key or not legacy or chars[legacy] == nil then return false end
-    local old = chars[legacy]
-    chars[legacy] = nil
-    if ns.Compat.UNIQUE_FIRST_NAMES and chars[key] == nil then chars[key] = old end
-    if ns.Index then ns.Index:Invalidate() end
-    return true
 end
 
 function ns.GetPlayerChar(create)

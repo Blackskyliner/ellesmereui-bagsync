@@ -403,7 +403,7 @@ describe("Browser", function()
 
     it("tells records of the same name apart and deletes the one right-clicked", function()
         local env, ns, rec = world()
-        -- left over under a key the legacy move does not know
+        -- a record of the same character under a name key
         ns.db.chars["Bob Smith-Blackhand"] = { name = "Bob", realm = "Blackhand", class = "WARRIOR",
                                                lastSeen = env.time() - 30 * 86400 }
         ns.Browser:Open()

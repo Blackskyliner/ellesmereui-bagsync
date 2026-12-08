@@ -3,8 +3,8 @@
 --  Public, read-mostly API for other addons, macros and tests:
 --
 --    EllesmereUIBagsAlts.GetItemCount(itemID)  -> total, { [owner] = { [location] = n } }
---        owner: a character key (its GUID; "Name-Realm" for a character not
---        seen since 0.10.0), "#warband" or "@Guild-Realm";
+--        owner: a character key (its GUID; "Name-Realm" for a record of a
+--        version before 0.10.0), "#warband" or "@Guild-Realm";
 --        location: bags, bank, equipped, mail, auctions, warband, guild. Copy, safe to keep.
 --    EllesmereUIBagsAlts.GetCharacters()        -> character keys sorted by realm, name
 --    EllesmereUIBagsAlts.GetCharacterInfo(key)  -> { name, realm, class, level, money, lastSeen } or nil
