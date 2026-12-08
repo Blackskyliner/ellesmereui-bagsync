@@ -30,37 +30,12 @@ local function StoreMoney(c, allowZero)
     return true
 end
 
--- Databases written by 0.1.0 can hold 0g for offline characters: the client
--- reports 0 money while logging out, and that version read it there. For those
--- characters EllesmereUI's own per-character gold record is the better value,
--- because EUI never writes it at logout. Runs once per database, at its first
--- activation; db.moneyRepaired records that it ran.
-local function RepairMoneyFromEUI()
-    if ns.db.moneyRepaired then return 0 end
-    ns.db.moneyRepaired = true
-    local Ext = _G.EllesmereUIBagsExt
-    local playerKey = ns.GetPlayerKey()
-    local repaired = 0
-    for key, c in pairs(ns.db.chars) do
-        if key ~= playerKey and (c.money or 0) == 0 and c.name and c.realmName then
-            local gold, updated = Ext:GetCharacterGold(c.name, c.realmName)
-            if gold and gold > 0 then
-                c.money = gold
-                c.moneyAt = updated
-                repaired = repaired + 1
-            end
-        end
-    end
-    return repaired
-end
-ns.RepairMoneyFromEUI = RepairMoneyFromEUI
-
 local function UpdateMeta()
     local key = ns.GetPlayerKey()
     if not key then return end
     local c = ns.GetChar(key, true)
     c.name, c.firstName, c.realm = ns.GetPlayerName(), UnitName("player"), ns.GetPlayerRealm()
-    -- The realm part of EllesmereUI's gold ledger key (RepairMoneyFromEUI).
+    -- The realm as the browser shows it (display name, spaces kept).
     c.realmName = ns.Compat.RealmGroupName() or c.realm
     local _, classFile = UnitClass("player")
     c.class = classFile or c.class
@@ -81,7 +56,6 @@ ns.RegisterFeature({
     OnEnable = function(self)
         leavingWorld = false
         UpdateMeta()
-        RepairMoneyFromEUI()
         ns.RegisterEvent(self, "PLAYER_MONEY", function()
             local c = ns.GetPlayerChar(true)
             if c and StoreMoney(c, true) then

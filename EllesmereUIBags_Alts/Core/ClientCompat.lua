@@ -42,9 +42,9 @@ Compat.HAS_PET_BATTLES = not Compat.IS_FOREVER
 --  Realms
 --  Forever groups characters by ruleset instead of realm (normal, PvP, RP,
 --  hardcore). EllesmereUI.RealmGroupName() returns that group on Forever and
---  GetRealmName() everywhere else; EllesmereUI keys its gold ledger by it.
+--  GetRealmName() everywhere else.
 -------------------------------------------------------------------------------
--- Realm part of the gold ledger key: display name, spaces kept.
+-- The realm group's display name, spaces kept.
 function Compat.RealmGroupName()
     if type(EUI) == "table" and type(EUI.RealmGroupName) == "function" then
         return EUI.RealmGroupName()
@@ -74,7 +74,7 @@ end
 --  A Forever character carries a surname, which UnitName returns as its
 --  second value (retail: the realm). Its first name alone is not unique, so
 --  the stored name is "First Last", joined like Blizzard's frames and
---  EllesmereUI's gold ledger do (EllesmereUI.WithSurname).
+--  EllesmereUI do (EllesmereUI.WithSurname).
 -------------------------------------------------------------------------------
 -- The current character's full name, whatever the show-surname preference.
 function Compat.PlayerFullName()

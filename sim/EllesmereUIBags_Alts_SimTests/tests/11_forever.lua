@@ -16,7 +16,7 @@ simtest_only("forever", "characters are keyed by GUID, filed under EllesmereUI's
     local c = ns.GetPlayerChar()
     assertEquals((group:gsub("[%s%-']", "")), c.realm)
     assertEquals(group, c.realmName)
-    -- the full name, as EllesmereUI's gold ledger stores it
+    -- the full name, surname included
     local name, surname = UnitNameUnmodified("player")
     assertEquals(EllesmereUI.WithSurname(name, surname, true), c.name)
 end)

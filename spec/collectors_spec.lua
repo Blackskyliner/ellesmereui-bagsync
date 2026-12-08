@@ -1,5 +1,4 @@
 local wow = require("wow")
-local fakeEUI = require("fake_eui")
 
 local function countCalls(env, ns_name, fn_name)
     local tbl = env[ns_name]
@@ -330,112 +329,6 @@ describe("Character, equipment and currency", function()
         env2.__state.moneyZeroUntilWorld = nil
         env2.FireEvent("PLAYER_ENTERING_WORLD", false, false)
         assert.are.equal(300, ns2.GetPlayerChar().money)
-    end)
-
-    it("repairs 0g left by 0.1.0 from EllesmereUI's own gold records", function()
-        local sv = {
-            schema = 1,
-            chars = {
-                ["Player-1-Bob"] = { name = "Bob", realm = "Blackhand", realmName = "Blackhand", money = 0 },
-                ["Player-1-Carl"] = { name = "Carl", realm = "Blackhand", realmName = "Blackhand", money = 99 },
-                ["Player-1-Dora"] = { name = "Dora", realm = "Blackhand", realmName = "Blackhand", money = 0 },
-            },
-        }
-        local env, ns = wow.boot(wow.defaultState({ money = 123 }), sv, { beforeLoad = function(e)
-            fakeEUI.install(e)
-            e.EllesmereUIDB = { characterGold = {
-                ["Bob-Blackhand"] = { gold = 2500000, lastUpdated = 1789990000 },
-                ["Carl-Blackhand"] = { gold = 5, lastUpdated = 1 },
-                ["Alice-Blackhand"] = { gold = 1, lastUpdated = 1 },
-            } }
-        end })
-        assert.are.equal(2500000, ns.db.chars["Player-1-Bob"].money)     -- repaired
-        assert.are.equal(1789990000, ns.db.chars["Player-1-Bob"].moneyAt)
-        assert.are.equal(99, ns.db.chars["Player-1-Carl"].money)         -- non-zero untouched
-        assert.are.equal(0, ns.db.chars["Player-1-Dora"].money)          -- no EUI record
-        assert.are.equal(123, ns.GetPlayerChar().money)                   -- live value wins
-        assert.is_true(ns.db.moneyRepaired)
-        -- once per database: a later activation leaves a 0g character alone
-        ns.db.chars["Player-1-Bob"].money = 0
-        assert.are.equal(0, ns.RepairMoneyFromEUI())
-        assert.are.equal(0, ns.db.chars["Player-1-Bob"].money)
-        assert.are.same({}, env.__errors)
-    end)
-
-    it("repairs 0g from EllesmereUI's shared gold ledger before its older Bags store", function()
-        local sv = {
-            schema = 1,
-            chars = {
-                ["Player-1-Bob"] = { name = "Bob", realm = "Blackhand", realmName = "Blackhand", money = 0 },
-                ["Eve-Azjol-Nerub"] = { name = "Eve", realm = "AzjolNerub", realmName = "Azjol-Nerub", money = 0 },
-            },
-        }
-        local env, ns = wow.boot(wow.defaultState({ money = 123 }), sv, { beforeLoad = function(e)
-            fakeEUI.install(e)
-            e.EllesmereUIDB = {
-                goldLedger = { chars = {
-                    ["Player-1-Bob"] = { money = 2500000, updated = 1789990000, name = "Bob", realm = "Blackhand" },
-                    ["Eve-Azjol-Nerub"] = { money = 40000, name = "Eve", realm = "Azjol-Nerub" },
-                } },
-                characterGold = { ["Player-1-Bob"] = { gold = 7, lastUpdated = 1 } },
-            }
-        end })
-        assert.are.equal(2500000, ns.db.chars["Player-1-Bob"].money)
-        assert.are.equal(1789990000, ns.db.chars["Player-1-Bob"].moneyAt)
-        -- a ledger entry absorbed from DataBars carries no age
-        assert.are.equal(40000, ns.db.chars["Eve-Azjol-Nerub"].money)
-        assert.is_nil(ns.db.chars["Eve-Azjol-Nerub"].moneyAt)
-        assert.are.same({}, env.__errors)
-    end)
-
-    it("repairs 0g from a gold ledger keyed by GUID", function()
-        local sv = {
-            schema = 1,
-            chars = {
-                ["Player-1-Bob"] = { name = "Bob", realm = "Blackhand", realmName = "Blackhand", money = 0 },
-                ["Player-1-Eve"] = { name = "Eve", realm = "Blackhand", realmName = "Blackhand", money = 0 },
-            },
-        }
-        local env, ns = wow.boot(wow.defaultState({ money = 123 }), sv, { beforeLoad = function(e)
-            fakeEUI.install(e)
-            e.EllesmereUIDB = { goldLedger = { chars = {
-                ["Player-1-0000000B"] = { money = 2500000, updated = 1789990000, name = "Bob", realm = "Blackhand" },
-                ["Player-2-0000000E"] = { money = 40000, name = "Eve", realm = "Azjol-Nerub" },  -- other realm
-            } } }
-        end })
-        assert.are.equal(2500000, ns.db.chars["Player-1-Bob"].money)
-        assert.are.equal(1789990000, ns.db.chars["Player-1-Bob"].moneyAt)
-        assert.are.equal(0, ns.db.chars["Player-1-Eve"].money)
-        assert.are.same({}, env.__errors)
-    end)
-
-    it("repairs 0g from EllesmereUI's character roster before its gold ledger", function()
-        local sv = {
-            schema = 1,
-            chars = {
-                ["Player-1-Bob"] = { name = "Bob", realm = "Blackhand", realmName = "Blackhand", money = 0 },
-                ["Player-1-Eve"] = { name = "Eve", realm = "Blackhand", realmName = "Blackhand", money = 0 },
-            },
-        }
-        local env, ns = wow.boot(wow.defaultState({ money = 123 }), sv, { beforeLoad = function(e)
-            fakeEUI.install(e)
-            e.EllesmereUIDB = {
-                chars = {
-                    ["Player-1-0000000B"] = { name = "Bob", realm = "Blackhand", class = "MAGE",
-                        gold = { money = 2500000, updated = 1789990000 } },
-                    -- a roster entry without a balance: another feature's data only
-                    ["Player-1-0000000E"] = { name = "Eve", realm = "Blackhand", lastSpec = 1 },
-                },
-                goldLedger = { chars = {
-                    ["Player-1-0000000B"] = { money = 7, name = "Bob", realm = "Blackhand" },
-                    ["Player-1-0000000E"] = { money = 40000, name = "Eve", realm = "Blackhand" },
-                } },
-            }
-        end })
-        assert.are.equal(2500000, ns.db.chars["Player-1-Bob"].money)
-        assert.are.equal(1789990000, ns.db.chars["Player-1-Bob"].moneyAt)
-        assert.are.equal(40000, ns.db.chars["Player-1-Eve"].money)
-        assert.are.same({}, env.__errors)
     end)
 
     it("does not store 0g from a teardown PLAYER_MONEY on a loading screen", function()
