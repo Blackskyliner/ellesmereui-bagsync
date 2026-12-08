@@ -124,18 +124,18 @@ describe("DB", function()
             schema = 1,
             settings = { tooltip = "garbage", collect = { bags = "yes" } },
             chars = {
-                ["Bob-Blackhand"] = { bags = { [0] = { size = 4, items = { [1] = "6948,1", [2] = 12, [3] = "junk" } }, x = { } },
+                ["Bob-Blackhand"] = { bags = { [0] = { size = 4, items = "1:6948,1;2:12;3:junk" }, x = { } },
                                       mail = "no", currency = 5 },
                 [5] = { },
                 ["Broken-Realm"] = "not a table",
             },
-            warband = { bank = { [12] = { items = { [1] = "2589,5" } }, bad = 1 } },
+            warband = { bank = { [12] = { items = "1:2589,5" }, bad = 1 } },
             guilds = { ["G-R"] = { tabs = "x" }, [1] = {} },
         }
         local env, ns = wow.boot(wow.defaultState(), sv)
         assert.are.same({}, env.__errors)
         local bob = ns.db.chars["Bob-Blackhand"]
-        assert.are.equal("1:6948,1", bob.bags[0].items)            -- old table format packed
+        assert.are.equal("1:6948,1", bob.bags[0].items)            -- malformed stacks dropped
         assert.are.same({}, bob.mail.items)
         assert.is_table(bob.currency)
         assert.is_nil(ns.db.chars[5])

@@ -1,5 +1,5 @@
 -- Compact storage: one packed string per container, item links shortened to
--- their "item:" core, old saved variables converted on activation.
+-- their "item:" core, malformed stored data repaired on activation.
 local wow = require("wow")
 
 local HELM_LINK = wow.itemLink(230000, "item:230000::::::::80:66::13:1:10256")
@@ -37,47 +37,37 @@ describe("Packed containers", function()
     end)
 end)
 
-describe("Conversion of stored data (0.7.x and older)", function()
-    local function oldSV()
+describe("Stored containers", function()
+    local function storedSV()
         return { schema = 1, chars = {
             ["Player-1-Bob"] = { name = "Bob", realm = "Blackhand",
-                bags = { [0] = { size = 20, items = { [1] = "6948,1", [4] = "230000,1,!" .. HELM_LINK, [5] = 12, [6] = "junk" } } },
-                bank = { [6] = { size = 98, items = { [10] = "2589,200" } } },
-                equipped = { size = 19, items = { [16] = "19019,1," .. wow.itemLink(19019, "item:19019:6226:::::::80:::::") } },
-                mail = { items = { { e = "190396,5," .. HELM_LINK, x = 2 ^ 31 } } },
+                -- databases from 0.7.x and earlier hold a table per container
+                bags = { [0] = { size = 20, items = { [1] = "6948,1" } } },
+                bank = { [6] = { size = 98, items = "10:2589,200;x:bad;11:nonsense;12:2592,3" } },
             } },
-            warband = { bank = { [12] = { size = 98, items = { [1] = "2589,5" } } } },
-            guilds = { ["Knights-Blackhand"] = { name = "Knights", tabs = { [1] = { size = 98, items = { [3] = "212345,40" } } } } },
+            warband = { bank = { [12] = { size = 98, items = "1:2589,5" } } },
         }
     end
 
-    it("packs old containers and shortens their links on activation, not at login", function()
-        local env, ns = wow.boot(wow.defaultState(), oldSV(), { inactive = true })
+    it("empties a container that is no packed string on activation, not at login", function()
+        local env, ns = wow.boot(wow.defaultState(), storedSV(), { inactive = true })
         assert.is_table(ns.db.chars["Player-1-Bob"].bags[0].items)  -- untouched until first use
         env.OpenBags()
         local bob = ns.db.chars["Player-1-Bob"]
-        assert.are.equal("1:6948,1;4:230000,1,!" .. HELM_CORE, bob.bags[0].items)   -- junk dropped
-        assert.are.equal("10:2589,200", bob.bank[6].items)
-        assert.are.equal("16:19019,1,item:19019:6226:::::::80:::::", bob.equipped.items)
-        assert.are.equal("190396,5," .. HELM_CORE, bob.mail.items[1].e)
+        assert.are.equal("", bob.bags[0].items)
+        assert.are.equal(20, bob.bags[0].size)
         assert.are.equal("1:2589,5", ns.db.warband.bank[12].items)
-        assert.are.equal("3:212345,40", ns.db.guilds["Knights-Blackhand"].tabs[1].items)
-        -- the converted data counts as before
-        ns.Index:EnsureBuilt()
-        assert.are.equal(205, ns.Index:GetTotal(2589))
-        assert.are.equal(1, ns.Index:GetTotal(230000))
         assert.are.same({}, env.__errors)
     end)
 
-    it("is idempotent and repairs a malformed packed string", function()
-        local env = wow.boot(wow.defaultState(), oldSV())
-        local sv = wow.logout(env)
-        local before = sv.chars["Player-1-Bob"].bags[0].items
-        sv.chars["Player-1-Bob"].bank[6].items = "10:2589,200;x:bad;11:nonsense;12:2592,3"
-        local _, ns2 = wow.boot(wow.defaultState(), sv)
-        local bob = ns2.db.chars["Player-1-Bob"]
-        assert.are.equal(before, bob.bags[0].items)
+    it("repairs a malformed packed string and leaves a clean one alone", function()
+        local env, ns = wow.boot(wow.defaultState(), storedSV())
+        local bob = ns.db.chars["Player-1-Bob"]
         assert.are.equal("10:2589,200;12:2592,3", bob.bank[6].items)
+        ns.Index:EnsureBuilt()
+        assert.are.equal(205, ns.Index:GetTotal(2589))
+        local _, ns2 = wow.boot(wow.defaultState(), (wow.logout(env)))
+        assert.are.equal("10:2589,200;12:2592,3", ns2.db.chars["Player-1-Bob"].bank[6].items)
     end)
 end)
 

@@ -167,9 +167,8 @@ end
 ns.MergeDefaults = MergeDefaults
 
 -- Drops anything that is not shaped like our data instead of erroring later.
--- Re-encodes a stored stack (item links shortened to their "item:" core);
--- nil when it does not decode. Item 0 is no item: databases written on WoW
--- Forever hold it for an empty ammo slot.
+-- Re-encodes a stored stack; nil when it does not decode. Item 0 is no item:
+-- databases written on WoW Forever hold it for an empty ammo slot.
 local function Recode(enc)
     if type(enc) ~= "string" then return nil end
     local id, count, link, bound = ns.DecodeItem(enc)
@@ -177,24 +176,16 @@ local function Recode(enc)
     return ns.EncodeItem(id, count, link, bound)
 end
 
--- Databases from 0.7.x and earlier hold containers as tables { [slot] = enc };
--- they are packed here once, so the rest of the code only knows one format.
--- Packed strings are re-packed only when they hold something malformed.
+-- A container's items are one packed string; it is re-packed only when it
+-- holds something malformed. Anything else (databases from 0.7.x and earlier
+-- held tables) is emptied and filled again by the next scan.
 local function SanitizeItems(items)
+    if type(items) ~= "string" then return "" end
     local map, clean = {}, true
-    if type(items) == "table" then
-        clean = false
-        for slot, enc in pairs(items) do
-            if type(slot) == "number" then map[slot] = Recode(enc) end
-        end
-    elseif type(items) == "string" then
-        for slot, enc in ns.EachItem(items) do
-            local good = Recode(enc)
-            if good ~= enc then clean = false end
-            map[slot] = good
-        end
-    else
-        return ""
+    for slot, enc in ns.EachItem(items) do
+        local good = Recode(enc)
+        if good ~= enc then clean = false end
+        map[slot] = good
     end
     if clean then return items end
     return ns.PackItems(map)
