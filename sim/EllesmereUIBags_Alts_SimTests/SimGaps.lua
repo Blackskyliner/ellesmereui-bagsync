@@ -66,20 +66,3 @@ function Gap(name, client, fn, opts)
         return pass(fn(...))
     end
 end
-
--- Retail: C_PetJournal.GetOwnedBattlePetString (not in the generated docs;
--- Blizzard's BattlePetTooltip.lua shows its string only when there is one):
--- the fixture's character owns none of the species.
-Gap("C_PetJournal.GetOwnedBattlePetString", "retail", function() return nil end)
-
--- AuctionHouseDocumentation.lua: the character has no auctions.
-Gap("C_AuctionHouse.GetOwnedAuctions", "both", function() return {} end)
-
--- Forever: BankDocumentation.lua: a banker opens the character bank; Forever has no
--- warband bank to view.
-Gap("C_Bank.CanViewBank", "forever", function(bankType) return bankType == Enum.BankType.Character end)
--- CurrencyInfoDocumentation.lua: the ID of a currency link, 0 for any other
--- string (the field is not nilable).
-Gap("C_CurrencyInfo.GetCurrencyIDFromLink", "forever", function(link)
-    return tonumber(type(link) == "string" and link:match("currency:(%d+)") or nil) or 0
-end, { rarely = true })
