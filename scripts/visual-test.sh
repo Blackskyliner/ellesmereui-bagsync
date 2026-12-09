@@ -90,6 +90,14 @@ export WOW_SIM_FALLBACK_FONT="$EUI/media/fonts/EUI Highway.ttf"
 ART="$("$PY" "$ROOT/scripts/blizzard-art.py" --client="$CLIENT" fetch | sed -n 's/^blizzard-art: [0-9]* files in \(.*\) ([0-9]* fetched)$/\1/p')"
 [ -d "$ART/Data/data" ] || { echo "Blizzard textures missing; see scripts/blizzard-art.py" >&2; exit 2; }
 export WOW_INSTALL_PATH="$ART" WOW_SIM_CASC=0
+# The simulator keeps cropped atlas regions on disk under the texture path and
+# region, without the file's content when it reads extracted art. Textures
+# of another build would then show crops of the previous one, so the cache
+# starts over whenever the art directory changes.
+CROPS="$HOME/Library/Caches/wow-ui-sim/crop-cache"
+if [ "$(cat "$CROPS/.art" 2>/dev/null)" != "$ART" ]; then
+  rm -rf "$CROPS" && mkdir -p "$CROPS" && echo "$ART" > "$CROPS/.art"
+fi
 # The binary also looks next to the sources it was built from; naming the
 # directory keeps a cached or copied binary on this checkout's addons.
 export WOW_SIM_ADDONS_PATH="$SIM/Interface/AddOns"
