@@ -14,6 +14,9 @@
 # --client=forever first renders the WoW Forever client (its FrameXML, its own
 # simulator build and textures) instead of retail. A scenario runs on both
 # clients unless a "-- clients:" line names only one.
+# A "-- frame:" line picks the frame to render (the browser by default), a
+# "-- delay: <ms>" line lets the client's timers run first (EllesmereUI Bags
+# builds its window 0.5 s after login).
 #
 # Modes: bags (EUI core + Bags, the dependency: our plain look) and skin (plus
 # EUI's Blizzard skin module, the look most users have). Output, diffs and an
@@ -117,8 +120,9 @@ for mode in bags skin; do
     scenario="$ROOT/sim/visual/scenarios/$name.lua"
     frame="$(sed -n 's/^-- frame: *//p' "$scenario" | head -1)"
     frame="${frame:-EllesmereUIBagsAltsBrowser}"
+    delay="$(sed -n 's/^-- delay: *//p' "$scenario" | head -1)"
     cat "$ROOT/sim/visual/prelude.lua" "$scenario" > "$OUT/$mode/$name.lua"
-    (cd "$SIM" && "$BIN" --no-saved-vars --exec-lua "@$OUT/$mode/$name.lua" screenshot --png \
+    (cd "$SIM" && "$BIN" --no-saved-vars ${delay:+--delay "$delay"} --exec-lua "@$OUT/$mode/$name.lua" screenshot --png \
         -o "$OUT/$mode/$name-full.png" -f "$frame" --dump-tree "$frame" > "$OUT/$mode/$name.log" 2>&1) || {
       echo "render failed: $mode/$name (see $OUT/$mode/$name.log)" >&2; exit 1; }
     echo "$frame" > "$OUT/$mode/$name.frame"
