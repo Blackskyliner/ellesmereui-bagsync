@@ -227,7 +227,7 @@ end
 -------------------------------------------------------------------------------
 local headerButtons = {}      -- key -> button (ours)
 local headerOpts = {}         -- key -> opts
-local showHooked, iconsHooked = false, false
+local showHooked, iconsChained = false, false
 local BUTTON_SIZE, BUTTON_GAP = 22, 6
 
 -- The shown buttons in their order, left to right.
@@ -245,30 +245,49 @@ local function ShownHeaderButtons()
     return keys
 end
 
--- The leftmost icon EllesmereUI shows in the header (Sell Junk at a merchant,
--- the coin, Sort, ...): EUI_Bags:SyncHeaderIcons keeps it in _hdrEdge, and the
--- title and item count end short of it. Only read here, never written. The
--- WoW Forever look puts the icons on a row of their own and leaves it unset.
-local function HeaderIconEdge()
-    local edge = _G.EUI_Bags._hdrEdge
-    if type(edge) == "table" and edge.GetObjectType then return edge end
-    return nil
+-- Places the shown buttons right to left, the first left of prev, and
+-- returns the leftmost (nil when none is shown).
+local function ChainHeaderButtons(prev, gap)
+    local btns = ShownHeaderButtons()
+    for i = #btns, 1, -1 do
+        btns[i]:ClearAllPoints()
+        btns[i]:SetPoint("RIGHT", prev, "LEFT", -gap, 0)
+        prev, gap = btns[i], BUTTON_GAP
+    end
+    return btns[1]
+end
+
+-- Our buttons become links of EllesmereUI's header icon chain, so EllesmereUI
+-- counts them as its own: the title and item count end short of them, and on
+-- the WoW Forever look the search box does. EUI_Bags:SyncHeaderIcons lays the
+-- chain right to left and lets its optional icons join through module
+-- functions, each placing its icon left of prev and returning it as the next
+-- prev; ours follow the Protected Items icon through the same call. The one
+-- write to EllesmereUI is that function of its Bags module namespace
+-- (scripts/check-api.py checks the call it relies on).
+local function JoinHeaderIcons()
+    if iconsChained then return true end
+    local bagsNS = BagsNS()
+    local syncProtect = bagsNS and bagsNS.SyncProtectIcon
+    if type(syncProtect) ~= "function" or type(_G.EUI_Bags.SyncHeaderIcons) ~= "function" then
+        return false
+    end
+    bagsNS.SyncProtectIcon = function(prev, gap)
+        local protect = syncProtect(prev, gap)
+        if protect then prev, gap = protect, BUTTON_GAP end
+        return ChainHeaderButtons(prev, gap) or protect
+    end
+    iconsChained = true
+    return true
 end
 
 local function LayoutHeaderButtons(header)
-    local btns = ShownHeaderButtons()
-    local edge = HeaderIconEdge()
-    if edge then
-        -- Joined to the left end of EllesmereUI's icon row, so no icon it adds
-        -- there (Sell Junk only shows at a merchant) ends up under ours.
-        local right = edge
-        for i = #btns, 1, -1 do
-            btns[i]:ClearAllPoints()
-            btns[i]:SetPoint("RIGHT", right, "LEFT", -BUTTON_GAP, 0)
-            right = btns[i]
-        end
+    if JoinHeaderIcons() then
+        _G.EUI_Bags:SyncHeaderIcons()
         return
     end
+    -- An EllesmereUI without that chain: after the item count.
+    local btns = ShownHeaderButtons()
     local anchor = header.itemCount or header.title
     for i, btn in ipairs(btns) do
         btn:ClearAllPoints()
@@ -280,15 +299,6 @@ local function LayoutHeaderButtons(header)
             btn:SetPoint("LEFT", header, "LEFT", 8, 0)
         end
     end
-end
-
--- EllesmereUI places its header icons again on every change of their set
--- (options, profile, merchant open and close); ours follow each time.
-local function HookHeaderIcons(header)
-    local bags = _G.EUI_Bags
-    if iconsHooked or type(bags.SyncHeaderIcons) ~= "function" then return end
-    iconsHooked = true
-    hooksecurefunc(bags, "SyncHeaderIcons", function() LayoutHeaderButtons(header) end)
 end
 
 -- A round medallion like EllesmereUI's own header icons (the Protected Items
@@ -345,7 +355,6 @@ local function AttachPending()
     for key, opts in pairs(headerOpts) do
         if not headerButtons[key] then CreateHeaderButton(header, key, opts) end
     end
-    HookHeaderIcons(header)
     LayoutHeaderButtons(header)
     return true
 end

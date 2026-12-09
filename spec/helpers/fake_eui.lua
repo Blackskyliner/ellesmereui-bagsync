@@ -68,14 +68,20 @@ function M.install(env, opts)
         bags._searchBox = env.CreateFrame("EditBox", "EUI_BagSearchBox", header)
         if opts.headerIcons then
             -- EUI_Bags_Select.lua: the icons right to left from the search box,
-            -- Sell Junk left of the junk coin while a merchant is open; the
-            -- leftmost shown one goes to _hdrEdge.
+            -- the optional ones joining through module functions (Protected
+            -- Items, off here), Sell Junk left of the junk coin while a
+            -- merchant is open; the leftmost shown one goes to _hdrEdge.
+            local bagsNS = EUI._ModuleNS["EllesmereUIBags"]
+            bagsNS.SyncProtectIcon = function() return nil end
             bags._junkBtn = env.CreateFrame("Button", nil, header)
             bags._sellJunkBtn = env.CreateFrame("Button", nil, header)
             bags._sellJunkBtn:Hide()
             function bags:SyncHeaderIcons()
+                local prev, gap = self._searchBox, 13
+                local protect = bagsNS.SyncProtectIcon and bagsNS.SyncProtectIcon(prev, gap)
+                if protect then prev, gap = protect, 6 end
                 self._junkBtn:ClearAllPoints()
-                self._junkBtn:SetPoint("RIGHT", self._searchBox, "LEFT", -13, 0)
+                self._junkBtn:SetPoint("RIGHT", prev, "LEFT", -gap, 0)
                 self._sellJunkBtn:ClearAllPoints()
                 self._sellJunkBtn:SetPoint("RIGHT", self._junkBtn, "LEFT", -6, 0)
                 self._sellJunkBtn:SetShown(rec.merchant == true)

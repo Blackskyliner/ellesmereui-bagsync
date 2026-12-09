@@ -317,11 +317,13 @@ def main():
         ("EUI_Bags.Header", r"EUI_Bags\.Header = header", bags),
         ("header.itemCount", r"header\.itemCount = header:CreateFontString", bags),
         ("EUI_Bags._searchBox", r"EUI_Bags\._searchBox = search", bags),
-        # Header buttons join the left end of EllesmereUI's header icons
-        # (Libs/EUIBagsExt): placed again after each EUI_Bags:SyncHeaderIcons,
-        # left of the leftmost shown icon it keeps in _hdrEdge.
-        ("EUI_Bags:SyncHeaderIcons() sets _hdrEdge",
-         r"function EUI_Bags:SyncHeaderIcons\(\)[\s\S]*?self\._hdrEdge = edge", bags),
+        # Header buttons join EllesmereUI's header icon chain (Libs/EUIBagsExt)
+        # through the Protected Items icon's module function: SyncHeaderIcons
+        # calls it with the chain's last icon and continues from its result.
+        ("EUI_Bags:SyncHeaderIcons() chains through ns.SyncProtectIcon(prev, gap)",
+         r"function EUI_Bags:SyncHeaderIcons\(\)[\s\S]*?local protect = ns\.SyncProtectIcon and ns\.SyncProtectIcon\(prev, gap\)\s+if protect then prev, gap = protect, 6 end", bags),
+        ("ns.SyncProtectIcon(prev, gap) returns the placed icon",
+         r"function ns\.SyncProtectIcon\(prev, gap\)[\s\S]*?return on and b or nil", bags),
         ("ns.SkinItemButton(btn, opts)", r"function ns\.SkinItemButton\(btn, opts\)", bags),
         ("ns.SetInsetBorderColor", r"ns\.SetInsetBorderColor = SetInsetBorderColor", bags),
         ("EUI_CategoryManager global", r"_G\.EUI_CategoryManager = CategoryManager", bags),

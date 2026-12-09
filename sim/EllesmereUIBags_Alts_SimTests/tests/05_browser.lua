@@ -83,23 +83,17 @@ simtest_when(function() return EUI_Bags and EUI_Bags.Header ~= nil end, "header 
     local btn = EllesmereUIBagsExt:GetHeaderButton("EllesmereUIBags_Alts")
     assertNotNil(btn)
     assertEquals(EUI_Bags.Header, btn:GetParent())
-    -- Left of EllesmereUI's leftmost header icon: WoW Forever's Keyring, else
-    -- Sell Junk at a merchant and the junk coin elsewhere.
-    local keyring = EUI_Bags._keyringBtn
-    local function leftmost(merchant)
-        if keyring and keyring:IsShown() then return keyring end
-        return merchant and EUI_Bags._sellJunkBtn or EUI_Bags._junkBtn
-    end
-    local point, rel = btn:GetPoint(1)
-    assertEquals("RIGHT", point)
-    assertEquals(leftmost(false), rel)
+    -- A link of EllesmereUI's header icon chain: the junk coin hangs left of
+    -- it, with Sell Junk left of the coin at a merchant.
+    local function rel(f) return select(2, f:GetPoint(1)) end
+    assertEquals("RIGHT", (btn:GetPoint(1)))
+    assertEquals(btn, rel(EUI_Bags._junkBtn))
     A_Admin.FireEvent("MERCHANT_SHOW")
     assertTrue(EUI_Bags._sellJunkBtn:IsShown())
-    rel = select(2, btn:GetPoint(1))
-    assertEquals(leftmost(true), rel)
+    assertEquals(btn, rel(EUI_Bags._junkBtn))
+    assertEquals(EUI_Bags._junkBtn, rel(EUI_Bags._sellJunkBtn))
     A_Admin.FireEvent("MERCHANT_CLOSED")
-    rel = select(2, btn:GetPoint(1))
-    assertEquals(leftmost(false), rel)
+    assertTrue(not EUI_Bags._sellJunkBtn:IsShown())
     btn:Click()
     assertTrue(_G.EllesmereUIBagsAltsBrowser:IsShown())
     btn:Click()
@@ -107,6 +101,7 @@ simtest_when(function() return EUI_Bags and EUI_Bags.Header ~= nil end, "header 
     ns.db.settings.ui.headerButton = false
     ns.SettingsChanged()
     assertTrue(not btn:IsShown())
+    assertTrue(rel(EUI_Bags._junkBtn) ~= btn)   -- the chain closes the gap
     ToggleAllBags()
 end)
 

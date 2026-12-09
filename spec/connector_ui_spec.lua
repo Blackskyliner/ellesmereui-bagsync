@@ -134,27 +134,28 @@ describe("EUIBagsExt connector with EllesmereUI", function()
         assert.are.equal(header.itemCount, relA2)      -- re-laid out
     end)
 
-    it("joins EUI's header icons left of the leftmost one and follows Sell Junk at a merchant", function()
+    it("joins EUI's header icon chain, so EUI's later icons and Sell Junk line up left of ours", function()
         local env, _, rec = bootWithEUI({ headerIcons = true })
         local Ext, bags = env.EllesmereUIBagsExt, env.EUI_Bags
         assert.is_true(Ext:RegisterHeaderButton("a", { tooltip = "A", order = 2 }))
         assert.is_true(Ext:RegisterHeaderButton("b", { tooltip = "B", order = 1 }))
         local a, b = Ext:GetHeaderButton("a"), Ext:GetHeaderButton("b")
-        local p, rel, rp = a:GetPoint(1)
-        assert.are.same({ "RIGHT", bags._junkBtn, "LEFT" }, { p, rel, rp })
-        local _, relB = b:GetPoint(1)
-        assert.are.equal(a, relB)                      -- ordered: b then a, left to right
+        local function rel(f) return select(2, f:GetPoint(1)) end
+        -- search box <- a <- b <- junk coin: b then a, left to right
+        assert.are.same({ "RIGHT", bags._searchBox, "LEFT", -13, 0 }, { a:GetPoint(1) })
+        assert.are.equal(a, rel(b))
+        assert.are.equal(b, rel(bags._junkBtn))
         -- A round medallion in the gold rim, as EllesmereUI's own icons are.
         assert.are.equal("bag-border", a.rim.atlas)
         assert.are.equal(1, #a.icon.masks)
         rec.merchant = true
         bags:SyncHeaderIcons()
-        local _, relA = a:GetPoint(1)
-        assert.are.equal(bags._sellJunkBtn, relA)
-        rec.merchant = false
-        bags:SyncHeaderIcons()
-        local _, relA2 = a:GetPoint(1)
-        assert.are.equal(bags._junkBtn, relA2)
+        assert.are.equal(b, rel(bags._junkBtn))
+        assert.are.equal(bags._sellJunkBtn, bags._hdrEdge)
+        -- Hiding one re-runs EUI's pass; the chain closes the gap.
+        Ext:SetHeaderButtonShown("a", false)
+        assert.are.equal(bags._searchBox, rel(b))
+        assert.are.equal(b, rel(bags._junkBtn))
     end)
 
     it("attaches once the header appears (hooked OnShow), if it did not exist yet", function()
