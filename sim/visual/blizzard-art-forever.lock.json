@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "product": "wowf",
-  "version": "1.60.1.70888",
-  "build_config": "0597e74b01a3f779d849ffe9b3270196",
-  "cdn_config": "d035f2e911f93076941c9f9ec088a9e3",
+  "version": "1.60.1.71346",
+  "build_config": "c92e92629e8cc3b3e5c28db0b6429cc4",
+  "cdn_config": "afe0c8f2e2fb33bce4ea8cf12db89693",
   "files": [
     {
       "path": "interface/auctionframe/auctionhouse.blp",
@@ -84,6 +84,16 @@
       "archive": "5f06714bc438b44e7563d3dd3f9ff2b2",
       "offset": 190326506,
       "size": 2122
+    },
+    {
+      "path": "interface/buttons/ui-button-keyring.blp",
+      "file_data_id": 130749,
+      "content_key": "3a36d00c12e42aab2c6c5b1152440e95",
+      "content_size": 2556,
+      "encoding_key": "f9103c9fcb515a2a4798cd90b256b226",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 3698314,
+      "size": 666
     },
     {
       "path": "interface/buttons/ui-panel-button-disabled.blp",
@@ -1236,6 +1246,26 @@
       "size": 3150
     },
     {
+      "path": "interface/icons/inv_belt_03.blp",
+      "file_data_id": 132492,
+      "content_key": "3e228616815b5f929899f1aee9192749",
+      "content_size": 3916,
+      "encoding_key": "1efa157057e7bfe0f8ba10954fe46801",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 46837396,
+      "size": 2338
+    },
+    {
+      "path": "interface/icons/inv_bracer_03.blp",
+      "file_data_id": 132602,
+      "content_key": "52415ba886d3f39a11cda86c13de057e",
+      "content_size": 3916,
+      "encoding_key": "c106b2e864b8c4787933a1cf591f1e3d",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 47116363,
+      "size": 1937
+    },
+    {
       "path": "interface/icons/inv_bracer_plate_raidpaladin_r_01mythic.blp",
       "file_data_id": 1581158,
       "content_key": "8bf356c1fbc4984bf341bb328bd7e322",
@@ -1244,6 +1274,16 @@
       "archive": "c8d382bee9327dad2e50e225ea513291",
       "offset": 245043953,
       "size": 2254
+    },
+    {
+      "path": "interface/icons/inv_chest_chain_08.blp",
+      "file_data_id": 132630,
+      "content_key": "1a738ccf13a88be6b6fbc8082fe474b0",
+      "content_size": 3916,
+      "encoding_key": "91df597e90d49f54cc87e8892fe7a8ec",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 47179561,
+      "size": 2273
     },
     {
       "path": "interface/icons/inv_chest_plate_raidpaladin_s_01.blp",
@@ -1396,6 +1436,16 @@
       "size": 2988
     },
     {
+      "path": "interface/icons/inv_mace_08.blp",
+      "file_data_id": 133483,
+      "content_key": "52a72feb74175feb1f5de0ba343a0ae1",
+      "content_size": 3916,
+      "encoding_key": "17b3b3f2ae4c0f4f9976388104dfba8a",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 49381835,
+      "size": 2161
+    },
+    {
       "path": "interface/icons/inv_mace_1h_blacksmithing_b_01_black.blp",
       "file_data_id": 4374708,
       "content_key": "0058bd0cd6e4439500ccfcf024180178",
@@ -1506,6 +1556,16 @@
       "size": 2248
     },
     {
+      "path": "interface/icons/inv_misc_cape_10.blp",
+      "file_data_id": 133762,
+      "content_key": "07c687deb5f26e2bab7ced587df2ee08",
+      "content_size": 3916,
+      "encoding_key": "0416bbf05581118689faeb8c6cc6fd85",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 50043209,
+      "size": 2421
+    },
+    {
       "path": "interface/icons/inv_misc_coin_01.blp",
       "file_data_id": 133784,
       "content_key": "1a753f67c74caca49b597b658ec5fa5d",
@@ -1586,6 +1646,16 @@
       "size": 2257
     },
     {
+      "path": "interface/icons/inv_misc_ticket_darkmoon_01.blp",
+      "file_data_id": 134481,
+      "content_key": "99dafc9192be52d71ff3c801e46b5dfc",
+      "content_size": 6660,
+      "encoding_key": "5cd3649a63d1c4a7c2315d707adb7fcb",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 51843752,
+      "size": 2519
+    },
+    {
       "path": "interface/icons/inv_offhand_1h_ulduarraid_d_01.blp",
       "file_data_id": 237432,
       "content_key": "3f6b7db0c5523a194fb05024c96e8907",
@@ -1604,6 +1674,16 @@
       "archive": "1918c90d70d27694ba7738c258d907e1",
       "offset": 52070990,
       "size": 2475
+    },
+    {
+      "path": "interface/icons/inv_pants_03.blp",
+      "file_data_id": 134583,
+      "content_key": "8eddf3a8e2069823b6ac32da7c6b9cd7",
+      "content_size": 3916,
+      "encoding_key": "55bbebfbe296ae414c4796ba0e09d182",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 52114320,
+      "size": 2415
     },
     {
       "path": "interface/icons/inv_plate_raidpaladinnerubian_d_01_belt.blp",
@@ -1736,6 +1816,16 @@
       "size": 3114
     },
     {
+      "path": "interface/icons/inv_shield_03.blp",
+      "file_data_id": 134949,
+      "content_key": "b6a3cc6801d4287e06fe078f96eb4506",
+      "content_size": 3916,
+      "encoding_key": "54097c5b204889f4b064f9940879b9d8",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 53116511,
+      "size": 1872
+    },
+    {
       "path": "interface/icons/inv_shield_1h_newplayer_a_01.blp",
       "file_data_id": 3736878,
       "content_key": "b60a0323dc18b510a7f3b9dec89ed673",
@@ -1744,6 +1834,16 @@
       "archive": "9855fbdfe58e3e58dd1cd5caee3568ce",
       "offset": 187082285,
       "size": 1943
+    },
+    {
+      "path": "interface/icons/inv_shirt_red_01.blp",
+      "file_data_id": 135029,
+      "content_key": "d8374058ac1bde8737b19b42c7fbf5a6",
+      "content_size": 3916,
+      "encoding_key": "5bdf137506fe5d0b7e95a444fd592e0b",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 53316351,
+      "size": 2202
     },
     {
       "path": "interface/icons/inv_shoulder_raidpaladindragon_d_01.blp",
@@ -1914,6 +2014,16 @@
       "archive": "8a64ae207e9055db61732314f333cae6",
       "offset": 68732957,
       "size": 3180
+    },
+    {
+      "path": "interface/icons/racial_dwarf_findtreasure.blp",
+      "file_data_id": 135725,
+      "content_key": "4cc0085f375af934f5cd65b311a14656",
+      "content_size": 3916,
+      "encoding_key": "07202d40b8afb6166e5d7b5a8a51ba4a",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 55016860,
+      "size": 2474
     },
     {
       "path": "interface/icons/spell_animabastion_nova.blp",
@@ -2796,6 +2906,26 @@
       "size": 2280
     },
     {
+      "path": "interface/questframe/worldquest.blp",
+      "file_data_id": 1339312,
+      "content_key": "f7f0067cbbf90181e664bd395668bbfe",
+      "content_size": 1049748,
+      "encoding_key": "9de812fe9455033027eca4b0ce7bfeaa",
+      "archive": "0197604d052f35c65290d05dd5039cb6",
+      "offset": 15411242,
+      "size": 275999
+    },
+    {
+      "path": "interface/questsharing/questsharingassets.blp",
+      "file_data_id": 3064322,
+      "content_key": "16b4fa1e974e7ebd4440740b588375f8",
+      "content_size": 263316,
+      "encoding_key": "1d6e6ffe3ebaab704eec61aa5561dbff",
+      "archive": "d5fc5eda6fe0a9ae6d75aef93f7e58b6",
+      "offset": 102158814,
+      "size": 64375
+    },
+    {
       "path": "interface/runecarving/runecarvingui.blp",
       "file_data_id": 3636375,
       "content_key": "68bc50508eb1a21567c4513f75a8fea5",
@@ -3247,6 +3377,7 @@
     "interface/icons/inv12_apextalent_paladin_gloryofthevanguard.blp",
     "interface/icons/inv12_apextalent_paladin_lightwithin.blp",
     "Interface\\hud\\uiradialmenuc60",
+    "Interface\\talentframe\\talentbackgroundpaladin",
     "Interface\\talentframe\\talents2xc60",
     "Interface\\talentframe\\talentsc60"
   ]
