@@ -227,7 +227,13 @@ end
 -------------------------------------------------------------------------------
 local headerButtons = {}      -- key -> button (ours)
 local headerOpts = {}         -- key -> opts
-local showHooked, iconsChained = false, false
+local ownButtons = {}         -- button -> true
+local showHooked = false
+-- Our place in EllesmereUI's header icon chain: nil until joined, then
+-- "joined" until a pass shows EllesmereUI continuing from our buttons
+-- ("verified") or not ("broken", until the next reload).
+local chainState
+local passCalled, passLeftmost   -- what our link saw in the running pass
 local BUTTON_SIZE, BUTTON_GAP = 22, 6
 
 -- The shown buttons in their order, left to right.
@@ -257,6 +263,42 @@ local function ChainHeaderButtons(prev, gap)
     return btns[1]
 end
 
+-- Whether EllesmereUI continued its chain from lead: a frame of the header
+-- (an icon, or the search box on the WoW Forever look) hangs from it, or it
+-- ended the chain as the leftmost icon.
+local function ChainContinuesFrom(header, lead)
+    if _G.EUI_Bags._hdrEdge == lead then return true end
+    for _, child in ipairs({ header:GetChildren() }) do
+        if not ownButtons[child] and child:IsShown() then
+            for i = 1, child:GetNumPoints() do
+                if select(2, child:GetPoint(i)) == lead then return true end
+            end
+        end
+    end
+    return false
+end
+
+local LayoutAfterCount
+
+-- Run after each EUI_Bags:SyncHeaderIcons until settled: a pass with one of
+-- our buttons shown tells whether the chain still works as the API check
+-- found it. If not, our link goes and the buttons go back after the item
+-- count for the rest of the session.
+local function CheckChain(header, bagsNS, link, syncProtect)
+    local called, lead = passCalled, passLeftmost
+    passCalled, passLeftmost = false, nil
+    if chainState ~= "joined" then return end
+    if called and not lead then return end   -- none shown: nothing to tell
+    if called and ChainContinuesFrom(header, lead) then
+        chainState = "verified"
+        return
+    end
+    chainState = "broken"
+    if bagsNS.SyncProtectIcon == link then bagsNS.SyncProtectIcon = syncProtect end
+    LayoutAfterCount(header)
+    _G.EUI_Bags:SyncHeaderIcons()   -- EllesmereUI's own icons without ours
+end
+
 -- Our buttons become links of EllesmereUI's header icon chain, so EllesmereUI
 -- counts them as its own: the title and item count end short of them, and on
 -- the WoW Forever look the search box does. EUI_Bags:SyncHeaderIcons lays the
@@ -264,29 +306,30 @@ end
 -- functions, each placing its icon left of prev and returning it as the next
 -- prev; ours follow the Protected Items icon through the same call. The one
 -- write to EllesmereUI is that function of its Bags module namespace
--- (scripts/check-api.py checks the call it relies on).
-local function JoinHeaderIcons()
-    if iconsChained then return true end
-    local bagsNS = BagsNS()
+-- (scripts/check-api.py checks the call it relies on, CheckChain the running
+-- EllesmereUI).
+local function JoinHeaderIcons(header)
+    if chainState then return chainState ~= "broken" end
+    local bags, bagsNS = _G.EUI_Bags, BagsNS()
     local syncProtect = bagsNS and bagsNS.SyncProtectIcon
-    if type(syncProtect) ~= "function" or type(_G.EUI_Bags.SyncHeaderIcons) ~= "function" then
+    if type(syncProtect) ~= "function" or type(bags.SyncHeaderIcons) ~= "function" then
+        chainState = "broken"
         return false
     end
-    bagsNS.SyncProtectIcon = function(prev, gap)
+    local function link(prev, gap)
         local protect = syncProtect(prev, gap)
         if protect then prev, gap = protect, BUTTON_GAP end
-        return ChainHeaderButtons(prev, gap) or protect
+        passCalled, passLeftmost = true, ChainHeaderButtons(prev, gap)
+        return passLeftmost or protect
     end
-    iconsChained = true
+    bagsNS.SyncProtectIcon = link
+    chainState = "joined"
+    hooksecurefunc(bags, "SyncHeaderIcons", function() CheckChain(header, bagsNS, link, syncProtect) end)
     return true
 end
 
-local function LayoutHeaderButtons(header)
-    if JoinHeaderIcons() then
-        _G.EUI_Bags:SyncHeaderIcons()
-        return
-    end
-    -- An EllesmereUI without that chain: after the item count.
+-- Without the chain: right of the item count.
+function LayoutAfterCount(header)
     local btns = ShownHeaderButtons()
     local anchor = header.itemCount or header.title
     for i, btn in ipairs(btns) do
@@ -298,6 +341,14 @@ local function LayoutHeaderButtons(header)
         else
             btn:SetPoint("LEFT", header, "LEFT", 8, 0)
         end
+    end
+end
+
+local function LayoutHeaderButtons(header)
+    if JoinHeaderIcons(header) then
+        _G.EUI_Bags:SyncHeaderIcons()
+    else
+        LayoutAfterCount(header)
     end
 end
 
@@ -345,6 +396,7 @@ local function CreateHeaderButton(header, key, opts)
         if opts.onClick then opts.onClick(self, mouse) end
     end)
     headerButtons[key] = btn
+    ownButtons[btn] = true
     return btn
 end
 

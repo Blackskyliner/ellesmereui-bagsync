@@ -158,6 +158,38 @@ describe("EUIBagsExt connector with EllesmereUI", function()
         assert.are.equal(b, rel(bags._junkBtn))
     end)
 
+    it("checks the chain once and then leaves it alone", function()
+        local env, _, rec = bootWithEUI({ headerIcons = true })
+        local Ext, bags = env.EllesmereUIBagsExt, env.EUI_Bags
+        assert.is_true(Ext:RegisterHeaderButton("a", { tooltip = "A" }))
+        local a = Ext:GetHeaderButton("a")
+        assert.are.equal(a, select(2, bags._junkBtn:GetPoint(1)))
+        rec.chain = "ignores"   -- no second check once the chain held
+        bags:SyncHeaderIcons()
+        assert.are.equal(bags._searchBox, select(2, a:GetPoint(1)))
+    end)
+
+    for _, how in ipairs({ "ignores", "skips" }) do
+        it("goes back after the item count for the session when EUI " .. how .. " its link", function()
+            local env, _, rec = bootWithEUI({ headerIcons = true, lateHeader = true })
+            local Ext, bags = env.EllesmereUIBagsExt, env.EUI_Bags
+            rec.chain = how
+            fakeEUI.createHeader()
+            local bagsNS = env.EllesmereUI._ModuleNS["EllesmereUIBags"]
+            local syncProtect = bagsNS.SyncProtectIcon
+            assert.is_true(Ext:RegisterHeaderButton("a", { tooltip = "A" }))
+            local a = Ext:GetHeaderButton("a")
+            local p, rel, rp = a:GetPoint(1)
+            assert.are.same({ "LEFT", bags.Header.itemCount, "RIGHT" }, { p, rel, rp })
+            assert.are.equal(syncProtect, bagsNS.SyncProtectIcon)   -- EUI's own function again
+            assert.are.equal(bags._searchBox, select(2, bags._junkBtn:GetPoint(1)))
+            rec.chain = nil
+            bags:SyncHeaderIcons()
+            Ext:SetHeaderButtonShown("a", true)
+            assert.are.equal(bags.Header.itemCount, select(2, a:GetPoint(1)))
+        end)
+    end
+
     it("attaches once the header appears (hooked OnShow), if it did not exist yet", function()
         local env = bootWithEUI({ lateHeader = true })
         local Ext = env.EllesmereUIBagsExt

@@ -229,6 +229,8 @@ function FrameMethods:GetPoint(i)
     return p[1], p[2], p[3], p[4], p[5]
 end
 function FrameMethods:ClearAllPoints() self.points = {} end
+function FrameMethods:GetNumPoints() return #self.points end
+function FrameMethods:GetChildren() return unpack(self.children) end
 function FrameMethods:SetSize(w, h) self.width, self.height = w, h end
 function FrameMethods:SetWidth(w) self.width = w end
 function FrameMethods:SetHeight(h) self.height = h end

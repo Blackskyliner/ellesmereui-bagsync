@@ -78,8 +78,10 @@ function M.install(env, opts)
             bags._sellJunkBtn:Hide()
             function bags:SyncHeaderIcons()
                 local prev, gap = self._searchBox, 13
-                local protect = bagsNS.SyncProtectIcon and bagsNS.SyncProtectIcon(prev, gap)
-                if protect then prev, gap = protect, 6 end
+                -- rec.chain breaks the chain as a changed EllesmereUI might:
+                -- "skips" the module call, "ignores" its result.
+                local protect = rec.chain ~= "skips" and bagsNS.SyncProtectIcon and bagsNS.SyncProtectIcon(prev, gap)
+                if protect and rec.chain ~= "ignores" then prev, gap = protect, 6 end
                 self._junkBtn:ClearAllPoints()
                 self._junkBtn:SetPoint("RIGHT", prev, "LEFT", -gap, 0)
                 self._sellJunkBtn:ClearAllPoints()
