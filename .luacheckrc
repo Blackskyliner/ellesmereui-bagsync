@@ -53,6 +53,8 @@ files["EllesmereUIBags_Alts/**/*.lua"] = {
 
 files["spec/**/*.lua"] = { std = "+busted", globals = { "_G" }, allow_defined_top = true, ignore = { "111", "112", "113", "122", "142", "143", "631" } }
 files["sim/**/*.lua"] = { allow_defined_top = true, ignore = { "111", "112", "113", "122", "631" } }
+-- Gap() stays defined while no simulator gap needs a stand-in (SimGaps.lua).
+files["sim/EllesmereUIBags_Alts_SimTests/SimGaps.lua"] = { ignore = { "131/Gap" } }
 -- Proposed drop-in for EllesmereUIBags: extends EUI's own global bag frame.
 files["upstream/**/*.lua"] = {
     globals = { "EUI_Bags" },
