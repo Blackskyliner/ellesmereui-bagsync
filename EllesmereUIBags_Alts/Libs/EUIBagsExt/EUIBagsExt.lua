@@ -228,7 +228,7 @@ end
 local headerButtons = {}      -- key -> button (ours)
 local headerOpts = {}         -- key -> opts
 local showHooked, iconsHooked = false, false
-local BUTTON_SIZE, BUTTON_GAP = 18, 6
+local BUTTON_SIZE, BUTTON_GAP = 22, 6
 
 -- The shown buttons in their order, left to right.
 local function ShownHeaderButtons()
@@ -291,20 +291,43 @@ local function HookHeaderIcons(header)
     hooksecurefunc(bags, "SyncHeaderIcons", function() LayoutHeaderButtons(header) end)
 end
 
+-- A round medallion like EllesmereUI's own header icons (the Protected Items
+-- lock, the junk coin): the icon cut round on a dark disc inside the bag
+-- slots' gold rim (bag-border), 24 px on a 22 px button. The rim's ring sits
+-- 1 px up and left of its art's centre (a drop shadow fills the bottom
+-- right), so the disc and the icon are centred on the ring.
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+
 local function CreateHeaderButton(header, key, opts)
     local btn = CreateFrame("Button", nil, header)
     btn:SetSize(opts.size or BUTTON_SIZE, opts.size or BUTTON_SIZE)
     btn:SetFrameLevel(header:GetFrameLevel() + 5)
-    local icon = btn:CreateTexture(nil, "OVERLAY")
-    icon:SetAllPoints()
+    btn:SetAlpha(0.9)
+    local disc = btn:CreateTexture(nil, "BACKGROUND")
+    disc:SetColorTexture(0.26, 0.23, 0.2)
+    disc:SetSize(18, 18)
+    disc:SetPoint("CENTER", -1, 1)
+    local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(opts.icon or "Interface\\Icons\\INV_Misc_Bag_10")
-    icon:SetAlpha(0.9)
+    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- without the icon art's own frame
+    icon:SetSize(18, 18)
+    icon:SetPoint("CENTER", -1, 1)
+    local mask = btn:CreateMaskTexture()
+    mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(icon)
+    disc:AddMaskTexture(mask)
+    icon:AddMaskTexture(mask)
+    local rim = btn:CreateTexture(nil, "OVERLAY")
+    rim:SetAtlas("bag-border")
+    rim:SetSize(24, 24)
+    rim:SetPoint("CENTER")
+    btn.icon, btn.rim = icon, rim
     btn:SetScript("OnEnter", function(self)
-        icon:SetAlpha(1)
+        self:SetAlpha(1)
         if opts.tooltip then lib:ShowTooltip(self, opts.tooltip) end
     end)
-    btn:SetScript("OnLeave", function()
-        icon:SetAlpha(0.9)
+    btn:SetScript("OnLeave", function(self)
+        self:SetAlpha(0.9)
         lib:HideTooltip()
     end)
     btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")

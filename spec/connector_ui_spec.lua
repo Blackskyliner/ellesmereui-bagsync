@@ -144,6 +144,9 @@ describe("EUIBagsExt connector with EllesmereUI", function()
         assert.are.same({ "RIGHT", bags._junkBtn, "LEFT" }, { p, rel, rp })
         local _, relB = b:GetPoint(1)
         assert.are.equal(a, relB)                      -- ordered: b then a, left to right
+        -- A round medallion in the gold rim, as EllesmereUI's own icons are.
+        assert.are.equal("bag-border", a.rim.atlas)
+        assert.are.equal(1, #a.icon.masks)
         rec.merchant = true
         bags:SyncHeaderIcons()
         local _, relA = a:GetPoint(1)
