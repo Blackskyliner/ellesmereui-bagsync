@@ -66,7 +66,7 @@ describe("EUIBagsExt connector when an EUI function is gone (API drift)", functi
         local ns = env.__ns
         local _ = ns
         local lib = env.EllesmereUIBagsExt
-        assert.are.equal(2, lib.minor)
+        assert.are.equal(3, lib.minor)
         lib.minor = 99
         local chunk = assert(loadfile(wow.ROOT .. "/EllesmereUIBags_Alts/Libs/EUIBagsExt/EUIBagsExt.lua"))
         setfenv(chunk, env)
@@ -132,6 +132,26 @@ describe("EUIBagsExt connector with EllesmereUI", function()
         assert.is_false(b:IsShown())
         local _, relA2 = a:GetPoint(1)
         assert.are.equal(header.itemCount, relA2)      -- re-laid out
+    end)
+
+    it("joins EUI's header icons left of the leftmost one and follows Sell Junk at a merchant", function()
+        local env, _, rec = bootWithEUI({ headerIcons = true })
+        local Ext, bags = env.EllesmereUIBagsExt, env.EUI_Bags
+        assert.is_true(Ext:RegisterHeaderButton("a", { tooltip = "A", order = 2 }))
+        assert.is_true(Ext:RegisterHeaderButton("b", { tooltip = "B", order = 1 }))
+        local a, b = Ext:GetHeaderButton("a"), Ext:GetHeaderButton("b")
+        local p, rel, rp = a:GetPoint(1)
+        assert.are.same({ "RIGHT", bags._junkBtn, "LEFT" }, { p, rel, rp })
+        local _, relB = b:GetPoint(1)
+        assert.are.equal(a, relB)                      -- ordered: b then a, left to right
+        rec.merchant = true
+        bags:SyncHeaderIcons()
+        local _, relA = a:GetPoint(1)
+        assert.are.equal(bags._sellJunkBtn, relA)
+        rec.merchant = false
+        bags:SyncHeaderIcons()
+        local _, relA2 = a:GetPoint(1)
+        assert.are.equal(bags._junkBtn, relA2)
     end)
 
     it("attaches once the header appears (hooked OnShow), if it did not exist yet", function()

@@ -27,7 +27,7 @@
 --  Embedding: copy this file; the highest MINOR loaded wins (LibStub-style
 --  guard without the LibStub dependency). ASCII only, Lua 5.1.
 -------------------------------------------------------------------------------
-local MAJOR, MINOR = "EllesmereUIBagsExt", 2
+local MAJOR, MINOR = "EllesmereUIBagsExt", 3
 
 local lib = _G[MAJOR]
 if lib and (lib.minor or 0) >= MINOR then return end
@@ -227,33 +227,68 @@ end
 -------------------------------------------------------------------------------
 local headerButtons = {}      -- key -> button (ours)
 local headerOpts = {}         -- key -> opts
-local showHooked = false
+local showHooked, iconsHooked = false, false
 local BUTTON_SIZE, BUTTON_GAP = 18, 6
 
-local function LayoutHeaderButtons(header)
+-- The shown buttons in their order, left to right.
+local function ShownHeaderButtons()
     local keys = {}
-    for key in pairs(headerButtons) do keys[#keys + 1] = key end
+    for key, btn in pairs(headerButtons) do
+        if btn:IsShown() then keys[#keys + 1] = key end
+    end
     sort(keys, function(a, b)
         local oa, ob = headerOpts[a].order or 100, headerOpts[b].order or 100
         if oa ~= ob then return oa < ob end
         return a < b
     end)
+    for i, key in ipairs(keys) do keys[i] = headerButtons[key] end
+    return keys
+end
+
+-- The leftmost icon EllesmereUI shows in the header (Sell Junk at a merchant,
+-- the coin, Sort, ...): EUI_Bags:SyncHeaderIcons keeps it in _hdrEdge, and the
+-- title and item count end short of it. Only read here, never written. The
+-- WoW Forever look puts the icons on a row of their own and leaves it unset.
+local function HeaderIconEdge()
+    local edge = _G.EUI_Bags._hdrEdge
+    if type(edge) == "table" and edge.GetObjectType then return edge end
+    return nil
+end
+
+local function LayoutHeaderButtons(header)
+    local btns = ShownHeaderButtons()
+    local edge = HeaderIconEdge()
+    if edge then
+        -- Joined to the left end of EllesmereUI's icon row, so no icon it adds
+        -- there (Sell Junk only shows at a merchant) ends up under ours.
+        local right = edge
+        for i = #btns, 1, -1 do
+            btns[i]:ClearAllPoints()
+            btns[i]:SetPoint("RIGHT", right, "LEFT", -BUTTON_GAP, 0)
+            right = btns[i]
+        end
+        return
+    end
     local anchor = header.itemCount or header.title
-    local prev
-    for _, key in ipairs(keys) do
-        local btn = headerButtons[key]
-        if btn:IsShown() then
-            btn:ClearAllPoints()
-            if prev then
-                btn:SetPoint("LEFT", prev, "RIGHT", BUTTON_GAP, 0)
-            elseif anchor then
-                btn:SetPoint("LEFT", anchor, "RIGHT", BUTTON_GAP + 2, 0)
-            else
-                btn:SetPoint("LEFT", header, "LEFT", 8, 0)
-            end
-            prev = btn
+    for i, btn in ipairs(btns) do
+        btn:ClearAllPoints()
+        if i > 1 then
+            btn:SetPoint("LEFT", btns[i - 1], "RIGHT", BUTTON_GAP, 0)
+        elseif anchor then
+            btn:SetPoint("LEFT", anchor, "RIGHT", BUTTON_GAP + 2, 0)
+        else
+            btn:SetPoint("LEFT", header, "LEFT", 8, 0)
         end
     end
+end
+
+-- EllesmereUI places its header icons again on every change of their set
+-- (options, profile, merchant open and close); ours follow each time.
+local function HookHeaderIcons(header)
+    local bags = _G.EUI_Bags
+    if iconsHooked or type(bags.SyncHeaderIcons) ~= "function" then return end
+    iconsHooked = true
+    hooksecurefunc(bags, "SyncHeaderIcons", function() LayoutHeaderButtons(header) end)
 end
 
 local function CreateHeaderButton(header, key, opts)
@@ -287,6 +322,7 @@ local function AttachPending()
     for key, opts in pairs(headerOpts) do
         if not headerButtons[key] then CreateHeaderButton(header, key, opts) end
     end
+    HookHeaderIcons(header)
     LayoutHeaderButtons(header)
     return true
 end

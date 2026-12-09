@@ -317,6 +317,11 @@ def main():
         ("EUI_Bags.Header", r"EUI_Bags\.Header = header", bags),
         ("header.itemCount", r"header\.itemCount = header:CreateFontString", bags),
         ("EUI_Bags._searchBox", r"EUI_Bags\._searchBox = search", bags),
+        # Header buttons join the left end of EllesmereUI's header icons
+        # (Libs/EUIBagsExt): placed again after each EUI_Bags:SyncHeaderIcons,
+        # left of the leftmost shown icon it keeps in _hdrEdge.
+        ("EUI_Bags:SyncHeaderIcons() sets _hdrEdge",
+         r"function EUI_Bags:SyncHeaderIcons\(\)[\s\S]*?self\._hdrEdge = edge", bags),
         ("ns.SkinItemButton(btn, opts)", r"function ns\.SkinItemButton\(btn, opts\)", bags),
         ("ns.SetInsetBorderColor", r"ns\.SetInsetBorderColor = SetInsetBorderColor", bags),
         ("EUI_CategoryManager global", r"_G\.EUI_CategoryManager = CategoryManager", bags),

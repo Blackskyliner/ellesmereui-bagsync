@@ -66,6 +66,23 @@ function M.install(env, opts)
         header.itemCount = header:CreateFontString(nil, "OVERLAY")
         bags.Header = header
         bags._searchBox = env.CreateFrame("EditBox", "EUI_BagSearchBox", header)
+        if opts.headerIcons then
+            -- EUI_Bags_Select.lua: the icons right to left from the search box,
+            -- Sell Junk left of the junk coin while a merchant is open; the
+            -- leftmost shown one goes to _hdrEdge.
+            bags._junkBtn = env.CreateFrame("Button", nil, header)
+            bags._sellJunkBtn = env.CreateFrame("Button", nil, header)
+            bags._sellJunkBtn:Hide()
+            function bags:SyncHeaderIcons()
+                self._junkBtn:ClearAllPoints()
+                self._junkBtn:SetPoint("RIGHT", self._searchBox, "LEFT", -13, 0)
+                self._sellJunkBtn:ClearAllPoints()
+                self._sellJunkBtn:SetPoint("RIGHT", self._junkBtn, "LEFT", -6, 0)
+                self._sellJunkBtn:SetShown(rec.merchant == true)
+                self._hdrEdge = self._sellJunkBtn:IsShown() and self._sellJunkBtn or self._junkBtn
+            end
+            bags:SyncHeaderIcons()
+        end
         return header
     end
     if not opts.lateHeader then M.createHeader() end
