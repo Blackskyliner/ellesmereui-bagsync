@@ -11,10 +11,18 @@
                                  (D: held by their frame trees, S: named in our
                                  code, EllesmereUI's core and Bags, or the
                                  Blizzard templates and mixins they build on)
-  blizzard-art.py lock           re-pin against the client's current build until
-                                 the inventory and a run of every scenario
-                                 find no texture missing; fails on anything it
-                                 cannot pin or the simulator cannot decode
+  blizzard-art.py lock [--newest]
+                                 re-pin until the inventory and a run of
+                                 every scenario find no texture missing; fails
+                                 on anything it cannot pin or the simulator
+                                 cannot decode. Pins against the lock's build,
+                                 with --newest (or without a lock) against the
+                                 client's current one
+
+The lock keeps its build because the simulator's atlas table names regions of
+texture files as one client build lays them out; a newer build may arrange an
+atlas file differently, and the same atlas would show another picture. Move
+the build with --newest together with the simulator's Blizzard UI build.
 
 Each client has its own lock (sim/visual/blizzard-art.lock.json for retail,
 blizzard-art-forever.lock.json for WoW Forever, CDN product wowf), built
@@ -378,8 +386,9 @@ def texture_errors(log_dir):
     return missing, broken
 
 
-def write_lock(paths):
-    """Pins paths against the client's current build; -> the paths it could not pin."""
+def write_lock(paths, newest):
+    """Pins paths against the lock's build (the client's current one with
+    newest or without a lock); -> the paths it could not pin."""
     tool = os.path.join(ROOT, "scripts", "blizzard-art")
     target = os.path.join(ROOT, ".tools", "blizzard-art-target")
     env = dict(os.environ, CARGO_HOME=os.path.join(ROOT, ".tools", "cargo"), CARGO_TARGET_DIR=target)
@@ -392,9 +401,17 @@ def write_lock(paths):
         "--listfile", os.path.join(SIM, "data", "wow-ui-sim-listfile.csv"),
         "--paths", listing, "--out", LOCK, "--cache", os.path.join(ROOT, ".tools", "blizzard-cdn"),
         "--product", CLIENTS[CLIENT]["product"],
-    ], check=True, stderr=subprocess.PIPE, text=True)
+    ] + build_args(newest), check=True, stderr=subprocess.PIPE, text=True)
     sys.stderr.write(run.stderr)
     return [line for line in run.stderr.splitlines() if line.startswith("not in ")]
+
+
+def build_args(newest):
+    """The tool's --build for the lock's build, unless newest or no lock."""
+    if newest or not os.path.exists(LOCK):
+        return []
+    lock = load_lock()
+    return ["--build", "%s:%s:%s" % (lock["version"], lock["build_config"], lock["cdn_config"])]
 
 
 def norm(path):
@@ -428,7 +445,7 @@ def record_absent(unpinned, absent):
     return other
 
 
-def relock():
+def relock(newest):
     """Pins until a full run finds nothing missing: each round fetches the
     lock, takes the inventory, renders every scenario, and pins whatever the
     inventory names or the simulator did not find. A texture that cannot be
@@ -439,9 +456,11 @@ def relock():
     static = static_inventory(catalog)
     logs = os.path.join(ROOT, ".tools", "visual-out", CLIENT)
     absent = set(load_lock().get("absent", ())) if os.path.exists(LOCK) else set()
-    if not os.path.exists(LOCK):
+    if newest or not os.path.exists(LOCK):
         # The renders need a lock to fetch; the static inventory seeds it.
-        unpinned = record_absent(write_lock(static), absent)
+        # With newest the locked files move to the current build first.
+        seed = static | ({e["path"] for e in load_lock()["files"]} if os.path.exists(LOCK) else set())
+        unpinned = record_absent(write_lock(seed, True), absent)
         if unpinned:
             print("blizzard-art: cannot pin:\n  " + "\n  ".join(unpinned), file=sys.stderr)
             return 1
@@ -472,7 +491,7 @@ def relock():
         if not new:
             print("blizzard-art: still not found although pinned:\n  " + "\n  ".join(sorted(missing)), file=sys.stderr)
             return 1
-        unpinned = record_absent(write_lock(locked | wanted), absent)
+        unpinned = record_absent(write_lock(locked | wanted, False), absent)
         if unpinned:
             print("blizzard-art: cannot pin:\n  " + "\n  ".join(unpinned), file=sys.stderr)
             return 1
@@ -497,8 +516,8 @@ def main(argv):
         argv = argv[1:]
     if argv[:1] == ["fetch"] and len(argv) <= 2:
         return fetch(argv[1] if len(argv) == 2 else None)
-    if argv == ["lock"]:
-        return relock()
+    if argv in (["lock"], ["lock", "--newest"]):
+        return relock(len(argv) == 2)
     if argv == ["inventory"]:
         return print_inventory()
     print(__doc__, file=sys.stderr)

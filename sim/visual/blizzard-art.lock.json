@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "product": "wow",
-  "version": "12.1.7.71319",
-  "build_config": "b4ffa2b837987b0fd448e0fcf2c1174b",
-  "cdn_config": "afe0c8f2e2fb33bce4ea8cf12db89693",
+  "version": "12.1.5.70783",
+  "build_config": "bc493ecb2898766c0f8947a99b4b3d65",
+  "cdn_config": "d035f2e911f93076941c9f9ec088a9e3",
   "files": [
     {
       "path": "interface/auctionframe/auctionhouse.blp",
@@ -2868,12 +2868,12 @@
     {
       "path": "interface/minimap/objecticonsatlas.blp",
       "file_data_id": 1121272,
-      "content_key": "5e9747975b965def419578003b66bfaa",
+      "content_key": "87671fa910528e9221b7c7eb0a00a060",
       "content_size": 4195476,
-      "encoding_key": "bbce6079f1ef3fc8813cf0bbdcaf801b",
-      "archive": "745662269338aae96788c2cc3383b271",
-      "offset": 210138028,
-      "size": 1357395
+      "encoding_key": "7fb4548720b1694ae2e8cf70899d26e7",
+      "archive": "9b601f210fd76ff79f47f4b881b56198",
+      "offset": 82809,
+      "size": 1345237
     },
     {
       "path": "interface/moneyframe/moneyframe.blp",

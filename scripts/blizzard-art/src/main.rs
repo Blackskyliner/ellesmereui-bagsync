@@ -1,11 +1,13 @@
 //! Pins Blizzard UI textures to byte ranges on Blizzard's CDN.
 //!
 //!   blizzard-art --listfile CSV --paths FILE --out LOCK [--cache DIR] [--product NAME]
+//!                [--build VERSION:BUILD_CONFIG:CDN_CONFIG]
 //!
 //! Reads WoW texture paths (one per line, as the addons and FrameXML request
 //! them), maps them to file data IDs with the simulator's listfile, and
-//! resolves each one through the current build of the product (`wow` for
-//! retail, the default; `wowf` for WoW Forever): root (file data ID ->
+//! resolves each one through a build of the product (`wow` for retail, the
+//! default; `wowf` for WoW Forever): the one --build names, else the current
+//! one. The resolution goes through root (file data ID ->
 //! content key), encoding (content key -> encoding key) and the archive
 //! indices (encoding key -> archive, offset, size). The lock it writes holds
 //! only these keys and offsets; scripts/blizzard-art.py fetches the files.
@@ -59,6 +61,7 @@ struct Args {
     out: PathBuf,
     cache: PathBuf,
     product: String,
+    build: Option<(String, String, String)>,
 }
 
 fn parse_args() -> Result<Args, Error> {
@@ -78,7 +81,18 @@ fn parse_args() -> Result<Args, Error> {
     let product = map
         .remove("--product")
         .map_or_else(|| "wow".to_string(), |p| p.to_string_lossy().into_owned());
-    Ok(Args { listfile, paths, out, cache, product })
+    let build = match map.remove("--build") {
+        None => None,
+        Some(b) => {
+            let b = b.to_string_lossy().into_owned();
+            let parts: Vec<&str> = b.split(':').collect();
+            let [version, build_config, cdn_config] = parts[..] else {
+                return Err(format!("--build needs VERSION:BUILD_CONFIG:CDN_CONFIG, got {b}").into());
+            };
+            Some((version.to_string(), build_config.to_string(), cdn_config.to_string()))
+        }
+    };
+    Ok(Args { listfile, paths, out, cache, product, build })
 }
 
 fn main() -> Result<(), Error> {
@@ -88,7 +102,10 @@ fn main() -> Result<(), Error> {
         .build()?;
     std::fs::create_dir_all(&args.cache)?;
 
-    let (version, build_hash, cdn_hash) = current_build(&client, &args.product)?;
+    let (version, build_hash, cdn_hash) = match args.build.clone() {
+        Some(build) => build,
+        None => current_build(&client, &args.product)?,
+    };
     eprintln!("build {version} (build config {build_hash}, CDN config {cdn_hash})");
 
     let wanted = map_paths(&args.listfile, &args.paths)?;
