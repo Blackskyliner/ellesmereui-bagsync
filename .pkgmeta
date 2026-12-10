@@ -12,6 +12,7 @@ ignore:
   - .luacheckrc
   - .pkgmeta
   - .release-notes.md
+  - AGENTS.md
   - CHANGELOG.md
   - changelog.d
   - CONTRIBUTING.md
