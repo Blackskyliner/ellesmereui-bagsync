@@ -14,6 +14,9 @@
 # --client=forever first renders the WoW Forever client (its FrameXML, its own
 # simulator build and textures) instead of retail. A scenario runs on both
 # clients unless a "-- clients:" line names only one.
+# A "-- frame:" line picks the frame to render (the browser by default), a
+# "-- delay: <ms>" line lets the client's timers run first (EllesmereUI Bags
+# builds its window 0.5 s after login).
 #
 # Modes: bags (EUI core + Bags, the dependency: our plain look) and skin (plus
 # EUI's Blizzard skin module, the look most users have). Output, diffs and an
@@ -87,6 +90,14 @@ export WOW_SIM_FALLBACK_FONT="$EUI/media/fonts/EUI Highway.ttf"
 ART="$("$PY" "$ROOT/scripts/blizzard-art.py" --client="$CLIENT" fetch | sed -n 's/^blizzard-art: [0-9]* files in \(.*\) ([0-9]* fetched)$/\1/p')"
 [ -d "$ART/Data/data" ] || { echo "Blizzard textures missing; see scripts/blizzard-art.py" >&2; exit 2; }
 export WOW_INSTALL_PATH="$ART" WOW_SIM_CASC=0
+# The simulator keeps cropped atlas regions on disk under the texture path and
+# region, without the file's content when it reads extracted art. Textures
+# of another build would then show crops of the previous one, so the cache
+# starts over whenever the art directory changes.
+CROPS="$HOME/Library/Caches/wow-ui-sim/crop-cache"
+if [ "$(cat "$CROPS/.art" 2>/dev/null)" != "$ART" ]; then
+  rm -rf "$CROPS" && mkdir -p "$CROPS" && echo "$ART" > "$CROPS/.art"
+fi
 # The binary also looks next to the sources it was built from; naming the
 # directory keeps a cached or copied binary on this checkout's addons.
 export WOW_SIM_ADDONS_PATH="$SIM/Interface/AddOns"
@@ -117,8 +128,9 @@ for mode in bags skin; do
     scenario="$ROOT/sim/visual/scenarios/$name.lua"
     frame="$(sed -n 's/^-- frame: *//p' "$scenario" | head -1)"
     frame="${frame:-EllesmereUIBagsAltsBrowser}"
+    delay="$(sed -n 's/^-- delay: *//p' "$scenario" | head -1)"
     cat "$ROOT/sim/visual/prelude.lua" "$scenario" > "$OUT/$mode/$name.lua"
-    (cd "$SIM" && "$BIN" --no-saved-vars --exec-lua "@$OUT/$mode/$name.lua" screenshot --png \
+    (cd "$SIM" && "$BIN" --no-saved-vars ${delay:+--delay "$delay"} --exec-lua "@$OUT/$mode/$name.lua" screenshot --png \
         -o "$OUT/$mode/$name-full.png" -f "$frame" --dump-tree "$frame" > "$OUT/$mode/$name.log" 2>&1) || {
       echo "render failed: $mode/$name (see $OUT/$mode/$name.log)" >&2; exit 1; }
     echo "$frame" > "$OUT/$mode/$name.frame"

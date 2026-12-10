@@ -3,12 +3,7 @@
 -- SimGaps.lua must match (tests/99_sim_gaps.lua).
 SimGapSignatures = {
     retail = {
-        ["C_AuctionHouse.GetOwnedAuctions"] = { "table" },
-        ["C_PetJournal.GetOwnedBattlePetString"] = false,
     },
     forever = {
-        ["C_AuctionHouse.GetOwnedAuctions"] = { "table" },
-        ["C_Bank.CanViewBank"] = { "boolean" },
-        ["C_CurrencyInfo.GetCurrencyIDFromLink"] = { "number" },
     },
 }

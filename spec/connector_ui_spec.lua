@@ -66,7 +66,7 @@ describe("EUIBagsExt connector when an EUI function is gone (API drift)", functi
         local ns = env.__ns
         local _ = ns
         local lib = env.EllesmereUIBagsExt
-        assert.are.equal(2, lib.minor)
+        assert.are.equal(3, lib.minor)
         lib.minor = 99
         local chunk = assert(loadfile(wow.ROOT .. "/EllesmereUIBags_Alts/Libs/EUIBagsExt/EUIBagsExt.lua"))
         setfenv(chunk, env)
@@ -133,6 +133,62 @@ describe("EUIBagsExt connector with EllesmereUI", function()
         local _, relA2 = a:GetPoint(1)
         assert.are.equal(header.itemCount, relA2)      -- re-laid out
     end)
+
+    it("joins EUI's header icon chain, so EUI's later icons and Sell Junk line up left of ours", function()
+        local env, _, rec = bootWithEUI({ headerIcons = true })
+        local Ext, bags = env.EllesmereUIBagsExt, env.EUI_Bags
+        assert.is_true(Ext:RegisterHeaderButton("a", { tooltip = "A", order = 2 }))
+        assert.is_true(Ext:RegisterHeaderButton("b", { tooltip = "B", order = 1 }))
+        local a, b = Ext:GetHeaderButton("a"), Ext:GetHeaderButton("b")
+        local function rel(f) return select(2, f:GetPoint(1)) end
+        -- search box <- a <- b <- junk coin: b then a, left to right
+        assert.are.same({ "RIGHT", bags._searchBox, "LEFT", -13, 0 }, { a:GetPoint(1) })
+        assert.are.equal(a, rel(b))
+        assert.are.equal(b, rel(bags._junkBtn))
+        -- A round medallion in the gold rim, as EllesmereUI's own icons are.
+        assert.are.equal("bag-border", a.rim.atlas)
+        assert.are.equal(1, #a.icon.masks)
+        rec.merchant = true
+        bags:SyncHeaderIcons()
+        assert.are.equal(b, rel(bags._junkBtn))
+        assert.are.equal(bags._sellJunkBtn, bags._hdrEdge)
+        -- Hiding one re-runs EUI's pass; the chain closes the gap.
+        Ext:SetHeaderButtonShown("a", false)
+        assert.are.equal(bags._searchBox, rel(b))
+        assert.are.equal(b, rel(bags._junkBtn))
+    end)
+
+    it("checks the chain once and then leaves it alone", function()
+        local env, _, rec = bootWithEUI({ headerIcons = true })
+        local Ext, bags = env.EllesmereUIBagsExt, env.EUI_Bags
+        assert.is_true(Ext:RegisterHeaderButton("a", { tooltip = "A" }))
+        local a = Ext:GetHeaderButton("a")
+        assert.are.equal(a, select(2, bags._junkBtn:GetPoint(1)))
+        rec.chain = "ignores"   -- no second check once the chain held
+        bags:SyncHeaderIcons()
+        assert.are.equal(bags._searchBox, select(2, a:GetPoint(1)))
+    end)
+
+    for _, how in ipairs({ "ignores", "skips" }) do
+        it("goes back after the item count for the session when EUI " .. how .. " its link", function()
+            local env, _, rec = bootWithEUI({ headerIcons = true, lateHeader = true })
+            local Ext, bags = env.EllesmereUIBagsExt, env.EUI_Bags
+            rec.chain = how
+            fakeEUI.createHeader()
+            local bagsNS = env.EllesmereUI._ModuleNS["EllesmereUIBags"]
+            local syncProtect = bagsNS.SyncProtectIcon
+            assert.is_true(Ext:RegisterHeaderButton("a", { tooltip = "A" }))
+            local a = Ext:GetHeaderButton("a")
+            local p, rel, rp = a:GetPoint(1)
+            assert.are.same({ "LEFT", bags.Header.itemCount, "RIGHT" }, { p, rel, rp })
+            assert.are.equal(syncProtect, bagsNS.SyncProtectIcon)   -- EUI's own function again
+            assert.are.equal(bags._searchBox, select(2, bags._junkBtn:GetPoint(1)))
+            rec.chain = nil
+            bags:SyncHeaderIcons()
+            Ext:SetHeaderButtonShown("a", true)
+            assert.are.equal(bags.Header.itemCount, select(2, a:GetPoint(1)))
+        end)
+    end
 
     it("attaches once the header appears (hooked OnShow), if it did not exist yet", function()
         local env = bootWithEUI({ lateHeader = true })
@@ -403,7 +459,7 @@ describe("Browser", function()
 
     it("tells records of the same name apart and deletes the one right-clicked", function()
         local env, ns, rec = world()
-        -- left over under a key the legacy move does not know
+        -- a record of the same character under a name key
         ns.db.chars["Bob Smith-Blackhand"] = { name = "Bob", realm = "Blackhand", class = "WARRIOR",
                                                lastSeen = env.time() - 30 * 86400 }
         ns.Browser:Open()

@@ -27,7 +27,7 @@
 --  Embedding: copy this file; the highest MINOR loaded wins (LibStub-style
 --  guard without the LibStub dependency). ASCII only, Lua 5.1.
 -------------------------------------------------------------------------------
-local MAJOR, MINOR = "EllesmereUIBagsExt", 2
+local MAJOR, MINOR = "EllesmereUIBagsExt", 3
 
 local lib = _G[MAJOR]
 if lib and (lib.minor or 0) >= MINOR then return end
@@ -227,49 +227,168 @@ end
 -------------------------------------------------------------------------------
 local headerButtons = {}      -- key -> button (ours)
 local headerOpts = {}         -- key -> opts
+local ownButtons = {}         -- button -> true
 local showHooked = false
-local BUTTON_SIZE, BUTTON_GAP = 18, 6
+-- Our place in EllesmereUI's header icon chain: nil until joined, then
+-- "joined" until a pass shows EllesmereUI continuing from our buttons
+-- ("verified") or not ("broken", until the next reload).
+local chainState
+local passCalled, passLeftmost   -- what our link saw in the running pass
+local BUTTON_SIZE, BUTTON_GAP = 22, 6
 
-local function LayoutHeaderButtons(header)
+-- The shown buttons in their order, left to right.
+local function ShownHeaderButtons()
     local keys = {}
-    for key in pairs(headerButtons) do keys[#keys + 1] = key end
+    for key, btn in pairs(headerButtons) do
+        if btn:IsShown() then keys[#keys + 1] = key end
+    end
     sort(keys, function(a, b)
         local oa, ob = headerOpts[a].order or 100, headerOpts[b].order or 100
         if oa ~= ob then return oa < ob end
         return a < b
     end)
-    local anchor = header.itemCount or header.title
-    local prev
-    for _, key in ipairs(keys) do
-        local btn = headerButtons[key]
-        if btn:IsShown() then
-            btn:ClearAllPoints()
-            if prev then
-                btn:SetPoint("LEFT", prev, "RIGHT", BUTTON_GAP, 0)
-            elseif anchor then
-                btn:SetPoint("LEFT", anchor, "RIGHT", BUTTON_GAP + 2, 0)
-            else
-                btn:SetPoint("LEFT", header, "LEFT", 8, 0)
+    for i, key in ipairs(keys) do keys[i] = headerButtons[key] end
+    return keys
+end
+
+-- Places the shown buttons right to left, the first left of prev, and
+-- returns the leftmost (nil when none is shown).
+local function ChainHeaderButtons(prev, gap)
+    local btns = ShownHeaderButtons()
+    for i = #btns, 1, -1 do
+        btns[i]:ClearAllPoints()
+        btns[i]:SetPoint("RIGHT", prev, "LEFT", -gap, 0)
+        prev, gap = btns[i], BUTTON_GAP
+    end
+    return btns[1]
+end
+
+-- Whether EllesmereUI continued its chain from lead: a frame of the header
+-- (an icon, or the search box on the WoW Forever look) hangs from it, or it
+-- ended the chain as the leftmost icon.
+local function ChainContinuesFrom(header, lead)
+    if _G.EUI_Bags._hdrEdge == lead then return true end
+    for _, child in ipairs({ header:GetChildren() }) do
+        if not ownButtons[child] and child:IsShown() then
+            for i = 1, child:GetNumPoints() do
+                if select(2, child:GetPoint(i)) == lead then return true end
             end
-            prev = btn
+        end
+    end
+    return false
+end
+
+local LayoutAfterCount
+
+-- Run after each EUI_Bags:SyncHeaderIcons until settled: a pass with one of
+-- our buttons shown tells whether the chain still works as the API check
+-- found it. If not, our link goes and the buttons go back after the item
+-- count for the rest of the session.
+local function CheckChain(header, bagsNS, link, syncProtect)
+    local called, lead = passCalled, passLeftmost
+    passCalled, passLeftmost = false, nil
+    if chainState ~= "joined" then return end
+    if called and not lead then return end   -- none shown: nothing to tell
+    if called and ChainContinuesFrom(header, lead) then
+        chainState = "verified"
+        return
+    end
+    chainState = "broken"
+    if bagsNS.SyncProtectIcon == link then bagsNS.SyncProtectIcon = syncProtect end
+    LayoutAfterCount(header)
+    _G.EUI_Bags:SyncHeaderIcons()   -- EllesmereUI's own icons without ours
+end
+
+-- Our buttons become links of EllesmereUI's header icon chain, so EllesmereUI
+-- counts them as its own: the title and item count end short of them, and on
+-- the WoW Forever look the search box does. EUI_Bags:SyncHeaderIcons lays the
+-- chain right to left and lets its optional icons join through module
+-- functions, each placing its icon left of prev and returning it as the next
+-- prev; ours follow the Protected Items icon through the same call. The one
+-- write to EllesmereUI is that function of its Bags module namespace
+-- (scripts/check-api.py checks the call it relies on, CheckChain the running
+-- EllesmereUI).
+local function JoinHeaderIcons(header)
+    if chainState then return chainState ~= "broken" end
+    local bags, bagsNS = _G.EUI_Bags, BagsNS()
+    local syncProtect = bagsNS and bagsNS.SyncProtectIcon
+    if type(syncProtect) ~= "function" or type(bags.SyncHeaderIcons) ~= "function" then
+        chainState = "broken"
+        return false
+    end
+    local function link(prev, gap)
+        local protect = syncProtect(prev, gap)
+        if protect then prev, gap = protect, BUTTON_GAP end
+        passCalled, passLeftmost = true, ChainHeaderButtons(prev, gap)
+        return passLeftmost or protect
+    end
+    bagsNS.SyncProtectIcon = link
+    chainState = "joined"
+    hooksecurefunc(bags, "SyncHeaderIcons", function() CheckChain(header, bagsNS, link, syncProtect) end)
+    return true
+end
+
+-- Without the chain: right of the item count.
+function LayoutAfterCount(header)
+    local btns = ShownHeaderButtons()
+    local anchor = header.itemCount or header.title
+    for i, btn in ipairs(btns) do
+        btn:ClearAllPoints()
+        if i > 1 then
+            btn:SetPoint("LEFT", btns[i - 1], "RIGHT", BUTTON_GAP, 0)
+        elseif anchor then
+            btn:SetPoint("LEFT", anchor, "RIGHT", BUTTON_GAP + 2, 0)
+        else
+            btn:SetPoint("LEFT", header, "LEFT", 8, 0)
         end
     end
 end
+
+local function LayoutHeaderButtons(header)
+    if JoinHeaderIcons(header) then
+        _G.EUI_Bags:SyncHeaderIcons()
+    else
+        LayoutAfterCount(header)
+    end
+end
+
+-- A round medallion like EllesmereUI's own header icons (the Protected Items
+-- lock, the junk coin): the icon cut round on a dark disc inside the bag
+-- slots' gold rim (bag-border), 24 px on a 22 px button. The rim's ring sits
+-- 1 px up and left of its art's centre (a drop shadow fills the bottom
+-- right), so the disc and the icon are centred on the ring.
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local function CreateHeaderButton(header, key, opts)
     local btn = CreateFrame("Button", nil, header)
     btn:SetSize(opts.size or BUTTON_SIZE, opts.size or BUTTON_SIZE)
     btn:SetFrameLevel(header:GetFrameLevel() + 5)
-    local icon = btn:CreateTexture(nil, "OVERLAY")
-    icon:SetAllPoints()
+    btn:SetAlpha(0.9)
+    local disc = btn:CreateTexture(nil, "BACKGROUND")
+    disc:SetColorTexture(0.26, 0.23, 0.2)
+    disc:SetSize(18, 18)
+    disc:SetPoint("CENTER", -1, 1)
+    local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(opts.icon or "Interface\\Icons\\INV_Misc_Bag_10")
-    icon:SetAlpha(0.9)
+    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- without the icon art's own frame
+    icon:SetSize(18, 18)
+    icon:SetPoint("CENTER", -1, 1)
+    local mask = btn:CreateMaskTexture()
+    mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(icon)
+    disc:AddMaskTexture(mask)
+    icon:AddMaskTexture(mask)
+    local rim = btn:CreateTexture(nil, "OVERLAY")
+    rim:SetAtlas("bag-border")
+    rim:SetSize(24, 24)
+    rim:SetPoint("CENTER")
+    btn.icon, btn.rim = icon, rim
     btn:SetScript("OnEnter", function(self)
-        icon:SetAlpha(1)
+        self:SetAlpha(1)
         if opts.tooltip then lib:ShowTooltip(self, opts.tooltip) end
     end)
-    btn:SetScript("OnLeave", function()
-        icon:SetAlpha(0.9)
+    btn:SetScript("OnLeave", function(self)
+        self:SetAlpha(0.9)
         lib:HideTooltip()
     end)
     btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -277,6 +396,7 @@ local function CreateHeaderButton(header, key, opts)
         if opts.onClick then opts.onClick(self, mouse) end
     end)
     headerButtons[key] = btn
+    ownButtons[btn] = true
     return btn
 end
 
@@ -334,68 +454,6 @@ end
 function lib:GetNativeAPIVersion()
     local bags = _G.EUI_Bags
     return type(bags) == "table" and tonumber(bags.extAPIVersion) or 0
-end
-
--------------------------------------------------------------------------------
---  Character gold tracked by EllesmereUI (read-only)
---  EllesmereUIDB.chars[guid] is EllesmereUI's character roster: .gold =
---  { money, updated }, and the entry itself carries name and realm. name is
---  the full name (on WoW Forever with the surname, joined by
---  CHARACTERNAME_SURNAME_SEPARATOR like EllesmereUI.WithSurname), realm is
---  EllesmereUI.RealmGroupName(): the display realm (spaces kept), on WoW
---  Forever the realm group (ruleset name). Entries of older builds stay under
---  "Name-Realm Name" until that character logs in again.
---  EllesmereUI builds before the roster kept the same balances in
---  EllesmereUIDB.goldLedger.chars[guid] = { money, updated, name, realm }, and
---  older ones in EllesmereUIDB.characterGold (key "Name-Realm Name",
---  { gold, lastUpdated }); EllesmereUI moves the latter into its ledger only
---  when one of its modules first asks for it, so until then the balances are
---  still there. The tables are read directly: EllesmereUI.GetGoldLedger()
---  would run that move and write EllesmereUI's saved variables.
--------------------------------------------------------------------------------
--- The one ledger entry whose name and realm belong to this character, or nil.
--- Two entries that both match (WoW Forever: same first name, other surname)
--- give nil, because the balance could be either one's.
-local function LedgerEntryByName(ledger, name, realmName)
-    local found
-    local consts = _G.Constants and _G.Constants.CharacterNameSeparatorConsts
-    local prefix = name .. (consts and consts.CHARACTERNAME_SURNAME_SEPARATOR or " ")
-    for _, e in pairs(ledger) do
-        if type(e) == "table" and e.realm == realmName and type(e.name) == "string"
-            and (e.name == name or e.name:sub(1, #prefix) == prefix) then
-            if found then return nil end
-            found = e
-        end
-    end
-    return found
-end
-
--- -> gold (copper), lastUpdated (epoch) or nil
-function lib:GetCharacterGold(name, realmName)
-    if not EUI() or type(name) ~= "string" or type(realmName) ~= "string" then return nil end
-    local db = _G.EllesmereUIDB
-    if type(db) ~= "table" then return nil end
-    local key = name .. "-" .. realmName
-    local roster = {}
-    if type(db.chars) == "table" then
-        for k, c in pairs(db.chars) do
-            if type(c) == "table" and type(c.gold) == "table" then
-                roster[k] = { money = c.gold.money, updated = c.gold.updated, name = c.name, realm = c.realm }
-            end
-        end
-    end
-    local ledger = type(db.goldLedger) == "table" and db.goldLedger.chars
-    for _, entries in ipairs({ roster, type(ledger) == "table" and ledger or {} }) do
-        local entry = entries[key] or LedgerEntryByName(entries, name, realmName)
-        if type(entry) == "table" and type(entry.money) == "number" then
-            return entry.money, type(entry.updated) == "number" and entry.updated or nil
-        end
-    end
-    local legacy = type(db.characterGold) == "table" and db.characterGold[key]
-    if type(legacy) == "table" and type(legacy.gold) == "number" then
-        return legacy.gold, type(legacy.lastUpdated) == "number" and legacy.lastUpdated or nil
-    end
-    return nil
 end
 
 -------------------------------------------------------------------------------

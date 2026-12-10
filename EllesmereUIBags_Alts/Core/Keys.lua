@@ -8,8 +8,9 @@
 --  with the same first name differ only by surname, and a GUID survives a
 --  rename. The record carries name and realm (Collect/Character.lua); the
 --  realm part is GetNormalizedRealmName(), on WoW Forever the realm group
---  (ns.Compat.RealmKey). Records of versions before 0.10.0 are keyed
---  "FirstName-Realm" until that character logs in (ns.AdoptLegacyChar).
+--  (ns.Compat.RealmKey). Databases from before 0.10.0 also hold records
+--  keyed "FirstName-Realm"; they are shown and counted like any other record
+--  until the player deletes them.
 --  Nothing is cached before the client can answer (UnitGUID/UnitName may be
 --  nil very early).
 --
@@ -64,14 +65,6 @@ function ns.GetPlayerKey()
     if not ns.GetPlayerName() or not ns.GetPlayerRealm() then return nil end
     playerKey = guid
     return playerKey
-end
-
--- The key versions before 0.10.0 filed this character under.
-function ns.GetLegacyPlayerKey()
-    local first = UnitName("player")
-    local realm = ns.GetPlayerRealm()
-    if type(first) ~= "string" or ns.IsSecret(first) or first == "" or not realm then return nil end
-    return first .. "-" .. realm
 end
 
 function ns.IsGUIDKey(key)

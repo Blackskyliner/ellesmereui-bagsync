@@ -86,6 +86,16 @@
       "size": 2122
     },
     {
+      "path": "interface/buttons/ui-button-keyring.blp",
+      "file_data_id": 130749,
+      "content_key": "3a36d00c12e42aab2c6c5b1152440e95",
+      "content_size": 2556,
+      "encoding_key": "f9103c9fcb515a2a4798cd90b256b226",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 3698314,
+      "size": 666
+    },
+    {
       "path": "interface/buttons/ui-panel-button-disabled.blp",
       "file_data_id": 130824,
       "content_key": "a9ed95ac18b27006cfb28b1d90716158",
@@ -1456,6 +1466,36 @@
       "size": 2936
     },
     {
+      "path": "interface/icons/inv_ingot_02.blp",
+      "file_data_id": 133216,
+      "content_key": "8b896d87242a4f1af007f3cf02d68a58",
+      "content_size": 3916,
+      "encoding_key": "2710b3b2eeb7fd6d9b855251028f0e9a",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 48675184,
+      "size": 1945
+    },
+    {
+      "path": "interface/icons/inv_ingot_cobalt.blp",
+      "file_data_id": 133228,
+      "content_key": "35203b75df3f8e527c828ffa8ddde90d",
+      "content_size": 6660,
+      "encoding_key": "c2ee9533df4294252a2c6c90a1bedf73",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 48700915,
+      "size": 2965
+    },
+    {
+      "path": "interface/icons/inv_ingot_feliron.blp",
+      "file_data_id": 133230,
+      "content_key": "daa6e22aa3c9ae0f4ece89521db86594",
+      "content_size": 3916,
+      "encoding_key": "daf7a729d448a9fd2fb8870bce60f3e6",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 48706185,
+      "size": 2520
+    },
+    {
       "path": "interface/icons/inv_inscription_armorscroll02.blp",
       "file_data_id": 237051,
       "content_key": "b00ca9350ff088d6c8d1d6692a27f29d",
@@ -1536,6 +1576,26 @@
       "size": 1821
     },
     {
+      "path": "interface/icons/inv_misc_bag_09.blp",
+      "file_data_id": 133634,
+      "content_key": "be120f193fa07ed6a6945d3c6f16775c",
+      "content_size": 3916,
+      "encoding_key": "a3dbcaed23d73a73be46254497f85741",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 49749009,
+      "size": 2070
+    },
+    {
+      "path": "interface/icons/inv_misc_bag_09_black.blp",
+      "file_data_id": 133635,
+      "content_key": "0632acec847c526668f80a8897479833",
+      "content_size": 3916,
+      "encoding_key": "f07127215e9d81484094ca0af8afae62",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 49751079,
+      "size": 2140
+    },
+    {
       "path": "interface/icons/inv_misc_bag_10.blp",
       "file_data_id": 133639,
       "content_key": "23d48816d1083c552e698b0fb58b9daa",
@@ -1554,6 +1614,16 @@
       "archive": "1918c90d70d27694ba7738c258d907e1",
       "offset": 49829552,
       "size": 2638
+    },
+    {
+      "path": "interface/icons/inv_misc_bag_hearthstone.blp",
+      "file_data_id": 5524917,
+      "content_key": "963099cbf410814f32f10414ed9c933a",
+      "content_size": 5268,
+      "encoding_key": "23c7e1dfdb92b9703c7a6b3a587837da",
+      "archive": "d48e6ef0a8bd301c0762d85e8706617b",
+      "offset": 38615385,
+      "size": 2248
     },
     {
       "path": "interface/icons/inv_misc_coin_01.blp",
@@ -1784,6 +1854,16 @@
       "archive": "1db35a1eebbeea466e1e0b33ce6fa361",
       "offset": 40869855,
       "size": 2403
+    },
+    {
+      "path": "interface/icons/inv_stone_06.blp",
+      "file_data_id": 135232,
+      "content_key": "bc062c901c61d7cdad4eb76e3a037908",
+      "content_size": 3916,
+      "encoding_key": "dbc0f99b6aa26e99776bb976edad649d",
+      "archive": "1918c90d70d27694ba7738c258d907e1",
+      "offset": 53840742,
+      "size": 2147
     },
     {
       "path": "interface/icons/inv_sword_08.blp",
@@ -2854,6 +2934,26 @@
       "archive": "46eaf064e003b97acdf10e7d3a50303f",
       "offset": 170754328,
       "size": 2280
+    },
+    {
+      "path": "interface/questframe/worldquest.blp",
+      "file_data_id": 1339312,
+      "content_key": "d29c095fc4b9686f5c9756bb4324c6dd",
+      "content_size": 1049748,
+      "encoding_key": "f6556820e51bbf8231dc819cbd3e1188",
+      "archive": "e7ecc3ba7174e33fba323becd740ca0b",
+      "offset": 100781928,
+      "size": 278154
+    },
+    {
+      "path": "interface/questsharing/questsharingassets.blp",
+      "file_data_id": 3064322,
+      "content_key": "16b4fa1e974e7ebd4440740b588375f8",
+      "content_size": 263316,
+      "encoding_key": "1d6e6ffe3ebaab704eec61aa5561dbff",
+      "archive": "d5fc5eda6fe0a9ae6d75aef93f7e58b6",
+      "offset": 102158814,
+      "size": 64375
     },
     {
       "path": "interface/runecarving/runecarvingui.blp",

@@ -17,7 +17,7 @@ simtest("tooltip counts appear through the real TooltipDataProcessor once enable
     -- a second, offline character that owns the same item
     local other = ns.GetChar("Othertwink-" .. ns.GetPlayerRealm(), true)
     other.name, other.realm, other.class = "Othertwink", ns.GetPlayerRealm(), "WARRIOR"
-    other.bags[0] = { size = 16, items = { [1] = "2589,5" } }
+    other.bags[0] = { size = 16, items = "1:2589,5" }
     ns.Index:Invalidate()
 
     ns.db.settings.tooltip.enabled = true

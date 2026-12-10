@@ -317,6 +317,13 @@ def main():
         ("EUI_Bags.Header", r"EUI_Bags\.Header = header", bags),
         ("header.itemCount", r"header\.itemCount = header:CreateFontString", bags),
         ("EUI_Bags._searchBox", r"EUI_Bags\._searchBox = search", bags),
+        # Header buttons join EllesmereUI's header icon chain (Libs/EUIBagsExt)
+        # through the Protected Items icon's module function: SyncHeaderIcons
+        # calls it with the chain's last icon and continues from its result.
+        ("EUI_Bags:SyncHeaderIcons() chains through ns.SyncProtectIcon(prev, gap)",
+         r"function EUI_Bags:SyncHeaderIcons\(\)[\s\S]*?local protect = ns\.SyncProtectIcon and ns\.SyncProtectIcon\(prev, gap\)\s+if protect then prev, gap = protect, 6 end", bags),
+        ("ns.SyncProtectIcon(prev, gap) returns the placed icon",
+         r"function ns\.SyncProtectIcon\(prev, gap\)[\s\S]*?return on and b or nil", bags),
         ("ns.SkinItemButton(btn, opts)", r"function ns\.SkinItemButton\(btn, opts\)", bags),
         ("ns.SetInsetBorderColor", r"ns\.SetInsetBorderColor = SetInsetBorderColor", bags),
         ("EUI_CategoryManager global", r"_G\.EUI_CategoryManager = CategoryManager", bags),
@@ -326,28 +333,13 @@ def main():
         # always agree on it: WoW Forever reports a 1.60+ interface (16001).
         ("EllesmereUI.IS_FOREVER from the client gate",
          r"if iface >= 16000 and iface < 20000 then\s+EUI_CLIENT_FOREVER = true[\s\S]*EllesmereUI\.IS_FOREVER = \(EUI_CLIENT_FOREVER == true\)", eui),
-        # EllesmereUI's character roster (EllesmereUIDB.chars) is keyed by
-        # GUID and holds each balance under .gold; the entry carries the full
-        # name (surname included on Forever) and the realm group,
-        # GetRealmName() off Forever and the ruleset name on it. Entries of
-        # older builds keep their "Name-RealmGroupName()" key until the
-        # character logs in. Builds before the roster kept the balances in
-        # goldLedger.chars, older ones in characterGold.
-        ("roster key UnitGUID(\"player\")",
-         r'function EllesmereUI\.CharGUID\(\)\s+local guid = UnitGUID\("player"\)', eui),
+        # The character's realm group and full name, as EllesmereUI forms them
+        # (Core/ClientCompat.lua): GetRealmName() off Forever and the ruleset
+        # name on it; the surname joined like Blizzard's frames.
         ("RealmGroupName() is GetRealmName() off Forever",
          r"function EllesmereUI\.RealmGroupName\(\)\s+if not EllesmereUI\.IS_FOREVER then return GetRealmName\(\) end", eui),
         ("WithSurname joins by CHARACTERNAME_SURNAME_SEPARATOR or \" \"",
          r'local SEP = Constants and Constants\.CharacterNameSeparatorConsts\s+and Constants\.CharacterNameSeparatorConsts\.CHARACTERNAME_SURNAME_SEPARATOR or " "[\s\S]*function EllesmereUI\.WithSurname\(', eui),
-        ("EllesmereUIDB.chars roster",
-         r'local chars = db\.chars\s+if type\(chars\) ~= "table" then chars = \{\}; db\.chars = chars end', eui),
-        ("roster entry name and realm",
-         r"local function RosterName\(\)[\s\S]*?return first and EllesmereUI\.WithSurname\(first, Plain\(surname\), true\)"
-         r"[\s\S]*c\.name = RosterName\(\) or c\.name\s+c\.realm = Plain\(EllesmereUI\.RealmGroupName\(\)\) or c\.realm", eui),
-        ("roster entry .gold = { money, updated }",
-         r'local e = EUI\.CharData\("gold", true\)[\s\S]*e\.money, e\.updated = money, time\(\)', eui),
-        ("goldLedger.chars and characterGold moved into the roster",
-         r"local bags, dbars, wband = db\.characterGold[\s\S]*chars\[key\] = \{ money = e\.gold,[^}]*updated = IsUsable\(e\.lastUpdated\)[\s\S]*FoldIntoRoster\(chars, gl\.chars, \"gold\"\)", eui),
     ]
     for label, pattern, text in contract:
         if not re.search(pattern, text, re.M):

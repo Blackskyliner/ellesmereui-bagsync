@@ -10,9 +10,8 @@ describe("Keys", function()
     local ns
     before_each(function() local _; _, ns = bootWith() end)
 
-    it("keys the character by its GUID; the old key is name and normalized realm", function()
+    it("keys the character by its GUID and tells it from a name key", function()
         assert.are.equal("Player-1-Alice", ns.GetPlayerKey())
-        assert.are.equal("Alice-Blackhand", ns.GetLegacyPlayerKey())
         assert.is_true(ns.IsGUIDKey(ns.GetPlayerKey()))
         assert.is_false(ns.IsGUIDKey("Alice-Blackhand"))
         assert.are.same({ "Alice", "Blackhand" }, { ns.SplitKey("Alice-Blackhand") })
@@ -82,7 +81,7 @@ describe("Keys", function()
         assert.is_false(select(2, ns.FindCharacterByName({ ["Player-1-Bob"] = chars["Player-1-Bob"] }, "Bob")))
     end)
 
-    it("moves a record of an older version to the GUID when its character logs in", function()
+    it("leaves records keyed by name where they are when their character logs in", function()
         local sv = { schema = 1, chars = {
             ["Alice-Blackhand"] = { name = "Alice", realm = "Blackhand", money = 7,
                                     bank = { [6] = { size = 1, items = "1:2589,20" } } },
@@ -90,11 +89,11 @@ describe("Keys", function()
         } }
         local env, ns2 = wow.boot(wow.defaultState(), sv)
         env.EllesmereUIBagsAlts.GetCharacters()   -- activates
-        assert.is_nil(ns2.db.chars["Alice-Blackhand"])
-        local c = ns2.db.chars["Player-1-Alice"]
-        assert.are.equal("Alice", c.name)
-        assert.are.equal(20, wow.items(c.bank[6]) and (env.EllesmereUIBagsAlts.GetItemCount(2589)))
-        -- Bob has not logged in since: his record keeps its old key and still counts
+        -- the old record stays and still counts; the current character gets a record of its own
+        assert.are.equal(7, ns2.db.chars["Alice-Blackhand"].money)
+        assert.are.equal("Alice", ns2.db.chars["Player-1-Alice"].name)
+        assert.is_nil(ns2.db.chars["Player-1-Alice"].bank[6])
+        assert.are.equal(20, (env.EllesmereUIBagsAlts.GetItemCount(2589)))
         assert.are.equal("Bob", ns2.db.chars["Bob-Blackhand"].name)
         assert.are.equal("Bob-Blackhand", ns2.CharDisplayName("Bob-Blackhand"))
         assert.are.equal("Bob-Blackhand", ns2.FindCharacterByName(ns2.db.chars, "bob"))
@@ -125,18 +124,18 @@ describe("DB", function()
             schema = 1,
             settings = { tooltip = "garbage", collect = { bags = "yes" } },
             chars = {
-                ["Bob-Blackhand"] = { bags = { [0] = { size = 4, items = { [1] = "6948,1", [2] = 12, [3] = "junk" } }, x = { } },
+                ["Bob-Blackhand"] = { bags = { [0] = { size = 4, items = "1:6948,1;2:12;3:junk" }, x = { } },
                                       mail = "no", currency = 5 },
                 [5] = { },
                 ["Broken-Realm"] = "not a table",
             },
-            warband = { bank = { [12] = { items = { [1] = "2589,5" } }, bad = 1 } },
+            warband = { bank = { [12] = { items = "1:2589,5" }, bad = 1 } },
             guilds = { ["G-R"] = { tabs = "x" }, [1] = {} },
         }
         local env, ns = wow.boot(wow.defaultState(), sv)
         assert.are.same({}, env.__errors)
         local bob = ns.db.chars["Bob-Blackhand"]
-        assert.are.equal("1:6948,1", bob.bags[0].items)            -- old table format packed
+        assert.are.equal("1:6948,1", bob.bags[0].items)            -- malformed stacks dropped
         assert.are.same({}, bob.mail.items)
         assert.is_table(bob.currency)
         assert.is_nil(ns.db.chars[5])

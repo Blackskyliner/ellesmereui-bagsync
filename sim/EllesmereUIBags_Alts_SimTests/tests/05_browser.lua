@@ -83,9 +83,17 @@ simtest_when(function() return EUI_Bags and EUI_Bags.Header ~= nil end, "header 
     local btn = EllesmereUIBagsExt:GetHeaderButton("EllesmereUIBags_Alts")
     assertNotNil(btn)
     assertEquals(EUI_Bags.Header, btn:GetParent())
-    local point, rel = btn:GetPoint(1)
-    assertEquals("LEFT", point)
-    assertEquals(EUI_Bags.Header.itemCount, rel)
+    -- A link of EllesmereUI's header icon chain: the junk coin hangs left of
+    -- it, with Sell Junk left of the coin at a merchant.
+    local function rel(f) return select(2, f:GetPoint(1)) end
+    assertEquals("RIGHT", (btn:GetPoint(1)))
+    assertEquals(btn, rel(EUI_Bags._junkBtn))
+    A_Admin.FireEvent("MERCHANT_SHOW")
+    assertTrue(EUI_Bags._sellJunkBtn:IsShown())
+    assertEquals(btn, rel(EUI_Bags._junkBtn))
+    assertEquals(EUI_Bags._junkBtn, rel(EUI_Bags._sellJunkBtn))
+    A_Admin.FireEvent("MERCHANT_CLOSED")
+    assertTrue(not EUI_Bags._sellJunkBtn:IsShown())
     btn:Click()
     assertTrue(_G.EllesmereUIBagsAltsBrowser:IsShown())
     btn:Click()
@@ -93,6 +101,7 @@ simtest_when(function() return EUI_Bags and EUI_Bags.Header ~= nil end, "header 
     ns.db.settings.ui.headerButton = false
     ns.SettingsChanged()
     assertTrue(not btn:IsShown())
+    assertTrue(rel(EUI_Bags._junkBtn) ~= btn)   -- the chain closes the gap
     ToggleAllBags()
 end)
 

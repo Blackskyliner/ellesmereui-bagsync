@@ -289,9 +289,9 @@ variables. Every bag, bank tab and guild bank tab is stored as **one** string
 (`"slot:itemID,count;..."`); item links keep only their `item:` core, name and
 colour come from the item cache. With 20 characters holding 150 items in their bags
 and 300 in their bank, plus 300 in the warband bank, that is about 200 KB, and
-loading it takes under a millisecond (measured in Lua 5.1). Data from versions
-before 0.8.0 is converted once on the first use; older versions of the addon
-cannot read the new format.
+loading it takes under a millisecond (measured in Lua 5.1). Bags and banks saved
+by versions before 0.8.0 are not read: they show empty until the character
+opens them again. Versions before 0.8.0 cannot read the current format.
 
 ## Limitations
 
@@ -404,10 +404,11 @@ EllesmereUIBagsAlts.RunSelfTest()            -- ok, report
 EllesmereUIBagsAlts.VERSION
 ```
 
-A character key (`charKey`) is the character's GUID, like in EllesmereUI's gold
-ledger. A character not logged in since 0.10.0 keeps its old `Name-Realm` key
-until it logs in. `GetCharacterInfo` gives the name; on WoW Forever it is the
-full name with the surname.
+A character key (`charKey`) is the character's GUID. Records saved by versions
+before 0.10.0 keep their old `Name-Realm` key and are not moved; delete them in
+the browser (right-click a character) or with `/alts delete`.
+`GetCharacterInfo` gives the name; on WoW Forever it is the full name with the
+surname.
 
 Calling the API counts as using the addon and activates it.
 

@@ -150,6 +150,8 @@ local function NewRegion(kind, parent)
             SetTexture = function(self, v) self.texture = v end,
             GetTexture = function(self) return self.texture end,
             SetColorTexture = function(self, cr, cg, cb, ca) self.color = { cr, cg, cb, ca } end,
+            SetAtlas = function(self, v) self.atlas = v end,
+            AddMaskTexture = function(self, m) self.masks = self.masks or {}; self.masks[#self.masks + 1] = m end,
             SetTextColor = function(self, cr, cg, cb) self.textColor = { cr, cg, cb } end,
             Show = function(self) self.shown = true end,
             Hide = function(self) self.shown = false end,
@@ -227,6 +229,8 @@ function FrameMethods:GetPoint(i)
     return p[1], p[2], p[3], p[4], p[5]
 end
 function FrameMethods:ClearAllPoints() self.points = {} end
+function FrameMethods:GetNumPoints() return #self.points end
+function FrameMethods:GetChildren() return unpack(self.children) end
 function FrameMethods:SetSize(w, h) self.width, self.height = w, h end
 function FrameMethods:SetWidth(w) self.width = w end
 function FrameMethods:SetHeight(h) self.height = h end
@@ -266,6 +270,11 @@ function FrameMethods:SetScrollChild(c) self.scrollChild = c end
 function FrameMethods:CreateTexture(_, layer)
     local t = NewRegion("Texture", self)
     t.layer = layer
+    table.insert(self.regions, t)
+    return t
+end
+function FrameMethods:CreateMaskTexture()
+    local t = NewRegion("MaskTexture", self)
     table.insert(self.regions, t)
     return t
 end
