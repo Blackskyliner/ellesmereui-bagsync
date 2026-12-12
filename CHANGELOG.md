@@ -17,6 +17,19 @@ better, faster or reads better), **Bugfix** (something did not work as intended)
 0.8.5 is the first public release. The versions before it were development
 builds, each tested in the game by the maintainer.
 
+## 0.12.1
+
+- **Enhanced:** The bag header button is a round icon in a gold rim, like
+  EllesmereUI Bags' own header icons.
+- **Bugfix:** The bag header button takes its place in EllesmereUI Bags' row of
+  header icons instead of covering Sell Junk at a merchant; the title and item
+  count make room for it in narrow bag windows.
+- **Removed:** Upgrades of data saved by old versions. Characters not logged in
+  since 0.10.0 stay in the list under their old entry: delete it with a
+  right-click in the browser or with `/alts delete`. Bags and banks saved by
+  versions before 0.8.0 show empty until the character opens them again, and
+  0g that 0.1.0 stored for a character stays until that character logs in.
+
 ## 0.12.0
 
 - **New:** The browser's search understands the bind keywords of EllesmereUI
